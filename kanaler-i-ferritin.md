@@ -12,7 +12,7 @@ Kanalmotivene er delvis overførbare: posisjonene lar seg tilordne i fjernt besl
 
 **Nøkkelord:** ferritin, trefoldskanal, firefoldskanal, *C. elegans*, FTN-1, FTN-2, Poisson–Boltzmann-elektrostatikk, kanalmotiv, ferroksidasjon, Mucorales
 
-**Grunnlag og avgrensning.** Rapporten bygger på fem prosjektdokumenter: hovedrapporten «Ionekanaler i ferritin» (versjon 2) og delanalysene P0 (korrigert elektrostatikk for trefoldskanalen), P1 (ekstern geometrikontroll og ny kjøring fra tom mappe), P2 (firefoldskanalen) og P3 (motivsøk på tvers av ferritiner og sammenstilling av motiv, poreåpning og hastighet). Resultatverdiene er hentet fra disse dokumentene. Det er ikke gjort nye struktur- eller elektrostatikkberegninger. Der rapporten regner ut differanser, forhold, spenn eller ladningssummer fra rapporterte verdier, er tallene merket «avledet». Referansene ble kontrollert mot bibliografiske databaser ved sluttkontrollen. Opplysninger fra kildenes sammendrag som ble lagt til under denne kontrollen, er merket «referansekontroll» (vedlegg A). Filstier og figurnavn viser til prosjektets arbeidsmappe, som ikke ligger i dette repoet.
+**Grunnlag og avgrensning.** Rapporten bygger på fem prosjektdokumenter: hovedrapporten «Ionekanaler i ferritin» (versjon 2) og delanalysene P0 (korrigert elektrostatikk for trefoldskanalen), P1 (ekstern geometrikontroll og ny kjøring fra tom mappe), P2 (firefoldskanalen) og P3 (motivsøk på tvers av ferritiner og sammenstilling av motiv, poreåpning og hastighet). Resultatverdiene er hentet fra disse dokumentene. Unntakene er hydropativerdiene fra Kyte og Doolittle (1982) og opplysningene fra litteraturen. Det er ikke gjort nye struktur- eller elektrostatikkberegninger. Der rapporten regner ut differanser, forhold, spenn eller ladningssummer fra rapporterte verdier, er tallene merket «avledet». Referansene ble kontrollert ved sluttkontrollen, og opplysningene som da ble lagt til fra kildenes sammendrag, er listet i vedlegg A. Merknaden «referansekontroll» i teksten viser til denne kontrollen. Filstier og figurnavn viser til prosjektets arbeidsmappe, som ikke ligger i dette repoet. Vedlegg A gir en oversikt over de viktigste filene.
 
 ## 1 Innledning
 
@@ -694,3 +694,112 @@ De statiske beregningene forklarer ikke at FTN-2 oksiderer Fe²⁺ omtrent ti ga
 ## Konklusjon
 
 FTN-1 og FTN-2 skiller seg tydelig i kanalene. I trefoldskanalen har FTN-1 Glu118 ved inngangen og amidene Asn127 og Gln130 i innsnevringen, mens FTN-2 har Gly118 og karboksylatene Asp127 og Glu130. I firefoldskanalen har FTN-1 Leu158 og Leu162, mens FTN-2 har Val158 og Val162. De robuste geometriske følgene er en bredere trefoldsinngang og en videre firefoldspore i FTN-2. Forskjellen i flaskehalsradius i trefoldskanalen er usikker. Det statiske kanalpotensialet avhenger sterkt av protoneringsmodellen og følger ikke de rapporterte hastighetene. Motivene er delvis overførbare til andre ferritiner: posisjonene lar seg tilordne, men restkjemien varierer. De publiserte dataene gjelder ferroksidasjon og ikke direkte målt ionetransport. De statiske beregningene forklarer derfor ikke den omtrent tidoble forskjellen i ferroksidasjonshastighet mellom FTN-1 og FTN-2. Kanalforskjellene er kandidater som må testes med dynamiske beregninger og målrettede forsøk.
+
+## Referanser
+
+Referansene er oppført med førsteforfatter og «et al.» når det er mer enn to forfattere.
+
+- Behera og Theil (2014). Moving Fe²⁺ from ferritin ion channels to catalytic OH centers depends on conserved protein cage carboxylates. *Proceedings of the National Academy of Sciences of the USA* 111, 7925–7930. https://doi.org/10.1073/pnas.1318417111
+- Bugg et al. (2026a). Impact of the three-fold channel substitution D131N on kinetics of translocation of Fe²⁺ across the protein coat is more severe for human cytosolic H-chain ferritin than for human mitochondrial ferritin. *Dalton Transactions* 55, 6844–6853. https://doi.org/10.1039/d5dt02739j
+- Bugg et al. (2026b). Ferritin iron mineralisation: route of Fe³⁺ transfer from the ferroxidase centre to the inner cavity of human H-chain ferritin. *Angewandte Chemie International Edition* 65, e1203843. https://doi.org/10.1002/anie.1203843
+- Chandramouli et al. (2016). Electrostatic and structural bases of Fe²⁺ translocation through ferritin channels. *Journal of Biological Chemistry* 291, 25617–25628. https://doi.org/10.1074/jbc.M116.748046
+- Chandramouli et al. (2019). Mechanistic insights into metal ions transit through threefold ferritin channel. *Biochimica et Biophysica Acta – General Subjects* 1863, 472–480. https://doi.org/10.1016/j.bbagen.2018.11.010
+- Chovancova et al. (2012). CAVER 3.0: a tool for the analysis of transport pathways in dynamic protein structures. *PLoS Computational Biology* 8, e1002708. https://doi.org/10.1371/journal.pcbi.1002708
+- Dolinsky et al. (2004). PDB2PQR: an automated pipeline for the setup of Poisson–Boltzmann electrostatics calculations. *Nucleic Acids Research* 32, W665–W667. https://doi.org/10.1093/nar/gkh381
+- Jumper et al. (2021). Highly accurate protein structure prediction with AlphaFold. *Nature* 596, 583–589. https://doi.org/10.1038/s41586-021-03819-2
+- Jurrus et al. (2018). Improvements to the APBS biomolecular solvation software suite. *Protein Science* 27, 112–128. https://doi.org/10.1002/pro.3280
+- Kyte og Doolittle (1982). A simple method for displaying the hydropathic character of a protein. *Journal of Molecular Biology* 157, 105–132. https://doi.org/10.1016/0022-2836(82)90515-0
+- Levi et al. (1996). Evidence that residues exposed on the three-fold channels have active roles in the mechanism of ferritin iron incorporation. *Biochemical Journal* 317, 467–473. https://doi.org/10.1042/bj3170467
+- Mubarak et al. (2023). Biochemical characterization of *Caenorhabditis elegans* ferritins. *Biochemistry* 62, 1484–1496. https://doi.org/10.1021/acs.biochem.3c00005
+- Olsson et al. (2011). PROPKA3: consistent treatment of internal and surface residues in empirical pKa predictions. *Journal of Chemical Theory and Computation* 7, 525–537. https://doi.org/10.1021/ct100578z
+- Sitkoff et al. (1994). Accurate calculation of hydration free energies using macroscopic solvent models. *Journal of Physical Chemistry* 98, 1978–1988. https://doi.org/10.1021/j100058a043
+- Takahashi og Kuyucak (2003). Functional properties of threefold and fourfold channels in ferritin deduced from electrostatic calculations. *Biophysical Journal* 84, 2256–2263. https://doi.org/10.1016/S0006-3495(03)75031-0
+- UniProt Consortium (2025). UniProt: the Universal Protein Knowledgebase in 2025. *Nucleic Acids Research* 53, D609–D617. https://doi.org/10.1093/nar/gkae1010
+- Varadi et al. (2024). AlphaFold Protein Structure Database in 2024: providing structure coverage for over 214 million protein sequences. *Nucleic Acids Research* 52, D368–D375. https://doi.org/10.1093/nar/gkad1011
+
+## Vedlegg A – Kontroll av tall og referanser, rådata og filstier
+
+### A.1 Tall
+
+**Fremgangsmåte.** Alle tallene i rapporten før dette vedlegget, til sammen 1 295 forekomster medregnet tabellene, ble hentet ut automatisk og sammenlignet med tallene i de fem prosjektdokumentene. 39 ulike verdier finnes ikke som frittstående tall i dokumentene. De er av fire slag:
+
+- avsnitts- og tabellnumre, datoen og årstall i litteraturhenvisningene
+- restnumre i FTN-nummerering, for eksempel 114 og 127, som dokumentene skriver sammen med restnavnet (His114, Asp127)
+- hydropativerdiene for Val og Leu (4,2 og 3,8) fra Kyte og Doolittle (1982)
+- tall som rapporten har regnet ut fra kildeverdiene, og som er merket «avledet»
+
+**Avledede tall.** Alle avledede tall ble regnet ut på nytt fra kildeverdiene, blant annet i tabell 5, 8 og 17, og alle stemte. Kontrollen omfattet radiusforskjellene (0,03, 0,16, 0,29, 0,31, 0,33, 0,40, 0,49, 1,9 og 3,6 Å), volumforholdet 2,3–2,5, potensialforskjellene (19, 178, 219–310, 230, 255, 430, 464 og 2334 mV), bidragene −142 og −53 mV, andelene 79 og 91 %, ioniseringsgraden 56 % (pKₐ 6,1 ved pH 6,2), motivladningene −6, −9 og −6 e per kanal, energien −136 kJ mol⁻¹, hastighetsforholdet 0,56 (4,4/7,9), samsvaret 11 av 15 og antallet 282 filer.
+
+**Tall som finnes i flere kilder.** Der flere dokumenter oppgir samme størrelse, stemmer verdiene overens. Det gjelder potensialtabellen for trefoldskanalen, geometrien og potensialet for firefoldskanalen, flaskehalsradiene 0,61 og 0,90 Å i trefoldskanalen og 0,67 og 1,16 Å i firefoldskanalen, Cα-RMSD 0,62–0,76 Å (avrundet til 0,6–0,8 Å i hovedrapporten), de 13 testene i den avsluttende kjøringen og resultatet 5 av 9 i testen av firefoldsmotivet.
+
+### A.2 Avvik og uklarheter i kildene
+
+1. **Kanal 1 og gjennomsnitt over kanaler.** Verdiene for kanal 1 avviker litt fra gjennomsnittene over de symmetrirelaterte kanalene i alle strukturene, ikke bare i 7USN: 0,59/0,61, 0,91/0,90 og 1,24/1,21 Å i trefoldskanalen og 0,66/0,67 og 1,14/1,16 Å i firefoldskanalen. Rapporten bruker gjennomsnittene, unntatt i sammenligningen med CAVER, som gjelder kanal 1 (avsnitt I.2).
+2. **Paret i M1.** Hovedrapporten og P3 beskriver paret ved 131/134 i M1 som Asp/Asp. Motivstrengen HDDE[S/A/G/K] tilsier derimot Asp131 og Glu134, og i tillegg Asp122. Avviket er ikke avklart (avsnitt I.8).
+3. **F3 i 1EUM.** P2 tilordner Glu157 til F3 med bare kontroll (b) bestått, mens motivstrengen i P3 har «-» i samme posisjon (EF-). Avviket er ikke avklart (avsnitt II.8).
+4. **Regelen om upolar F2.** Ifølge P2 er F2 alltid upolar. I det bredere materialet i P3 har likevel soyabønne (3A68) His og *T. maritima* (1VLG) Gln i denne posisjonen (tabell 21).
+5. **Notasjon for Mucorales.** Kildene skriver firefoldsmotivene for Mucorales som «L-L-Q» og «L-[L/M]-[D/N]», med bindestrek som skilletegn. Ellers betyr «-» at posisjonen ikke er identifisert. Rapporten skriver derfor LLQ og L[L/M][D/N].
+6. **FTN-2-modellen i P0.** P0 oppgir ikke hvilken FTN-2-modell potensialtabellen for trefoldskanalen bygger på.
+7. **Firefoldsradius og hastighet.** Ifølge P3 følger radiene i firefoldskanalen en annen rangering enn hastighetene. Innenfor hver studie har likevel det langsomste proteinet den trangeste firefoldsporen.
+
+### A.3 Referanser
+
+**Fremgangsmåte.** Forfattere, tittel, tidsskrift, årgang, sider og DOI ble kontrollert med nettsøk mot PubMed, forlagenes sider og RCSB PDB. 14 av de 17 referansene ble søkt opp enkeltvis. Chovancova et al. (2012), Kyte og Doolittle (1982) og Jumper et al. (2021) er standardreferanser for programmer og skalaer og ble ikke søkt opp enkeltvis. Crossref-API-et (api.crossref.org) og PubMed Central (pmc.ncbi.nlm.nih.gov) var ikke tilgjengelige fra arbeidsmiljøet. Fulltekstene som bare var tilgjengelige der, blant annet Levi et al. (1996), ble derfor ikke kontrollert, og opplysningene fra disse kildene bygger på sammendragene.
+
+**Resultat.**
+
+- Alle de 14 referansene som ble søkt opp, ble funnet med samsvarende år, tidsskrift, årgang og sider.
+- DOI-en 10.1002/anie.1203843 for Bugg et al. (2026b) ser uvanlig ut, men stemmer med PubMed-oppføringen (artikkelnummer e1203843).
+- Mubarak et al. (2023) er primærpublikasjonen for 7USN og 7URH. Bugg et al. (2026a) har deponert strukturene 9I1C (HuHF), 9I1E (HuHF D131N) og 9I1D (humant mitokondrieferritin D131N).
+- Sammendraget til Levi et al. (1996) oppgir ikke hvilke rester som ble satt inn ved D131 og E134. Registreringen D131A/E134A i prosjektets kinetikktabell er derfor ikke bekreftet.
+
+**Opplysninger som ble lagt til fra sammendragene.**
+
+- Levi et al. (1996): Substitusjonene ved D131/E134 halverte omtrent både ferroksidaseaktiviteten og jernopptaket. Substitusjoner av His118 og Cys130 reduserte terbiumbindingen og jerninkorporeringen, og trefoldskanalene er hovedveien for jern inn i hulrommet.
+- Mubarak et al. (2023): Forfatternes forklaring er presisert til bredere inngang og mer markert ladningsgradient. Asn106 foreslås å delta i transporten fra ferroksidasesenteret til hulrommet.
+- Behera og Theil (2014): De målte størrelsene er dannelse og nedbrytning av det diferriske peroksomellomproduktet og mineralakkumulering. E57 og E136 ligger mellom kanalkarboksylatene og enzymsetene.
+- Bugg et al. (2026a): D131N forstyrrer metallbindingen i HuHF og har mindre effekt i mitokondrieferritin.
+- Bugg et al. (2026b): HuHF E61A svekker overføringen av Fe³⁺ fra ferroksidasesenteret og mineraliseringen, fulgt med tidsoppløst krystallografi.
+- Takahashi og Kuyucak (2003): Trefoldskanalen skiller mellom en- og toverdige ioner, og firefoldskanalen er foreslått som protonkjede.
+- Chandramouli et al. (2016): Studien kombinerer molekyldynamikk, mutagenese og kinetikk, og trefoldskanalen beskrives som den eneste jerngjennomtrengelige kanalen i virveldyrferritiner.
+- Chandramouli et al. (2019): Ledning krever to Fe²⁺-ioner i kanalen, og E130 kan virke som selektivitetsport.
+
+**Ikke kontrollert.** Fulltekst, figurer og tilleggsmateriale for kildene der bare sammendraget er gjennomgått (tabell 2), og hvilke størrelser Chandramouli et al. (2016) målte. HOLE og MOLE er bare nevnt som mulige tilleggsmetoder og står derfor ikke i referanselisten.
+
+### A.4 Rådata, filstier og kontroller
+
+Oversikten bygger på filstiene og kontrollene som er beskrevet i P0–P3 og hovedrapporten. Filene ligger i prosjektets arbeidsmappe og ikke i dette repoet, så innholdet er ikke kontrollert direkte.
+
+**Inngangsdata.** Arbeidsflyten laster ned strukturfilene (.cif) fra PDB og sekvensene (.fasta) fra UniProt. Mellomresultater og resultater lagres blant annet som PQR-filer (.pqr), komprimerte datafiler (.gz) og CSV-tabeller (.csv).
+
+**Tabell A1.** Sentrale filer og skript i arbeidsmappen.
+
+| Fil eller mappe | Innhold | Kilde |
+|---|---|---|
+| `scripts/run_pipeline.py`, `config/`, `tests/`, `environment.yml` | Arbeidsflyten, innstillinger, tester og programmiljø | P1 |
+| `data/literature/literature_evidence.csv` | Litteraturpåstander med evidensgrunnlag | Hovedrapporten |
+| `results/kinetics/kinetics_evidence.csv` | Kinetikkdata, manuelt sammenstilt fra litteraturen | P1 |
+| `results/electrostatics/profiles/*__p0_*` | Potensialet i punkter langs trefoldsaksen for de åtte P0-tilfellene | P0 |
+| `results/figures/fig11_p0_potential_curves.png` | Potensialkurver for trefoldskanalen | P0 |
+| `potential_extrema_all_cases.csv`, `sensitivity_summary.csv` | Ekstremverdier for potensialet og følsomhetsanalyse, regenerert med P0-tilfellene | P1 |
+| `results/electrostatics/validation/3AJO_baseline_boundary_{mdh,sdh}.csv` | Separat kontroll av randbetingelsene | P1 |
+| `scripts/09_caver.py`, `results/geometry/caver/caver_summary.csv`, `caver_profiles.csv` | CAVER-analysen av trefoldskanalen | P1 |
+| `scripts/11_fourfold.py`, `results/fourfold/`, `results/figures/fig12_fourfold.png` | Geometri, potensial og motiv for firefoldskanalen | P2 |
+| `scripts/12_cross_species.py`, `scripts/13_motif_rate_table.py`, `results/cross_species/` | Motivsøket på tvers av ferritiner | P3 |
+| `results/kinetics/motif_aperture_rate.csv`, `results/figures/fig13_cross_species_apertures.png` | Motiv, poreåpning og hastighet | P3 |
+
+`kinetics_evidence.csv` og de to filene for randbetingelsene lages utenfor arbeidsflyten og gjenskapes derfor ikke ved en ny kjøring.
+
+**Tabell A2.** Kontroller av arbeidsflyt, tall og referanser.
+
+| Kontroll | Omfang | Resultat | Kilde |
+|---|---|---|---|
+| Første kjøring fra tom mappe | Hele arbeidsflyten | Stoppet fordi `results/figures/` manglet; feilen ble rettet | P1 |
+| Andre kjøring fra tom mappe | Trinn 00–07, 09 og 10 | Avslutningskode 0; 12 tester bestod, og 187 filer var identiske | P1 |
+| Avsluttende kjøring etter P2 og P3 | Alle trinn, også 11–13 | 13 tester bestod, og 281 av 282 filer var identiske. `caver_profiles.csv` avvek med ett punkt (726 mot 725) og høyst 0,13 Å | P1 |
+| Ekstern geometrikontroll | CAVER 3.0.3, kanal 1 i trefoldskanalen | Profilene har RMSD 0,13–0,17 Å, og rangeringen er den samme | P1 |
+| Tall mot kildedokumentene | 1 295 tallforekomster | 39 verdier uten direkte treff, alle forklart (A.1) | Denne rapporten |
+| Avledede tall | Alle tall merket «avledet» | Alle stemte ved ny utregning (A.1) | Denne rapporten |
+| Referanser | 17 referanser, 14 søkt opp enkeltvis | Alle de 14 ble bekreftet (A.3) | Denne rapporten |
+
+Sammenligningene av kjøringene omfattet filtypene .csv, .gz, .pqr, .fasta og .cif. Figurer og logger inngikk ikke, og installasjon fra `environment.yml` ble ikke testet.
