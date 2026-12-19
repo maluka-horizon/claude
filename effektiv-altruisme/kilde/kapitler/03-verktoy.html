@@ -1,0 +1,135 @@
+<section class="kapittel" id="kap-verktoy" data-tittel="Verktøykassa: å sammenligne måter å hjelpe på">
+<p class="ingress">For å vite hvilke tiltak som gjør mest godt, trenger vi metoder for å måle og sammenligne. Dette kapitlet presenterer de viktigste verktøyene effektive altruister bruker – og svakhetene deres.</p>
+
+<div class="boks maal"><span class="etikett">Læringsmål</span>
+<p>Når du har lest dette kapitlet, skal du kunne</p>
+<ul>
+<li>forklare hvorfor forskjellene i effekt mellom tiltak kan være svært store</li>
+<li>regne ut kostnadseffektivitet og forventet verdi</li>
+<li>forklare kontrafaktisk og marginal tenkning</li>
+<li>beskrive målene QALY, DALY og WELLBY og drøfte svakhetene deres</li>
+<li>vurdere hvor sterke ulike typer bevis er</li>
+</ul></div>
+
+<h2 id="k3-store-forskjeller">Store forskjeller i effekt</h2>
+<p>Hvis alle måter å hjelpe på var omtrent like gode, ville det ikke spilt så stor rolle hva vi valgte. Men det er de ikke. I 2013 analyserte Toby Ord kostnadsanslag for 108 helsetiltak i lav- og mellominntektsland, hentet fra det store oppslagsverket <em>Disease Control Priorities in Developing Countries</em>. Resultatet var slående:<span class="fn">Ord (2013).</span></p>
+
+<figure class="nokkel" id="fig-ord">
+<div class="nokkeltall">
+<div class="flis"><div class="verdi">108</div><div class="etikett">helsetiltak ble sammenlignet etter hvor mye helse de ga per dollar</div></div>
+<div class="flis"><div class="verdi">15 000<span class="enhet">×</span></div><div class="etikett">så mye mer helse ga det beste tiltaket per dollar enn det dårligste</div></div>
+<div class="flis"><div class="verdi">60<span class="enhet">×</span></div><div class="etikett">så mye mer ga det beste tiltaket enn et middels tiltak (medianen)</div></div>
+</div>
+<figcaption>Forskjeller i kostnadseffektivitet mellom helsetiltak.<span class="kilde">Kilde: Ord (2013), basert på <em>Disease Control Priorities in Developing Countries</em>, 2. utgave.</span></figcaption>
+</figure>
+
+<p>Forskjellen mellom det beste og et middels tiltak betyr at 1 000 kroner til det beste tiltaket kunne gjøre like mye godt som 60 000 kroner til et middels tiltak. Ord understreker selv at tallene er usikre anslag, og at de virkelige forskjellene trolig er mindre. Men selv om forskjellene skulle være ti ganger mindre enn anslått, ville valget av tiltak fortsatt være svært viktig.</p>
+<p>Dette er kanskje den viktigste innsikten bak effektiv altruisme: <strong>Hvilket tiltak du velger, kan bety mer enn hvor mye du gir.</strong> Når fordelingen er så skjev – noen få tiltak er langt bedre enn de fleste – blir det avgjørende å finne de få i toppen.</p>
+
+<h2 id="k3-kostnad">Kostnadseffektivitet</h2>
+<p><dfn id="def-kostnadseffektivitet">Kostnadseffektivitet</dfn> sier noe om hvor mye man oppnår per krone. Man regner den ut ved å dele kostnaden på resultatet:</p>
+<div class="formel">Kostnad per resultat <span class="lik">=</span> <span class="brok"><span class="teller">samlet kostnad</span><span class="nevner">antall resultater</span></span></div>
+
+<div class="boks eksempel"><span class="etikett">Eksempel <span class="navn">To organisasjoner</span></span>
+<p>To organisasjoner arbeider for å forebygge den samme sykdommen. Organisasjon A bruker 500 000 kroner og forebygger 100 sykdomstilfeller. Organisasjon B bruker 2 000 000 kroner og forebygger 1 000 tilfeller.</p>
+<table class="regning">
+<tr><td>Organisasjon A:</td><td>500 000 kr ÷ 100 tilfeller</td><td class="tall">= 5 000 kr per tilfelle</td></tr>
+<tr><td>Organisasjon B:</td><td>2 000 000 kr ÷ 1 000 tilfeller</td><td class="tall">= 2 000 kr per tilfelle</td></tr>
+</table>
+<p>Organisasjon B bruker mer penger totalt, men får mer ut av hver krone. Gir du 100 000 kroner til B, forebygger du 50 tilfeller. Gir du det samme beløpet til A, forebygger du 20.</p>
+</div>
+
+<p>I praksis er slike beregninger mye vanskeligere. Man må anslå hva som ville skjedd uten tiltaket, hvor lenge effektene varer, om det finnes bivirkninger, og hvordan ulike typer resultater skal veies mot hverandre. GiveWell bruker store regneark med hundrevis av antakelser for hver organisasjon og oppdaterer dem jevnlig. Resultatet oppgis ofte som <em>kostnad per reddet liv</em>. For GiveWells fire toppanbefalinger ligger anslaget mellom 3 500 og 5 500 dollar (se <a class="ref" href="#fig-givewell"></a>).</p>
+
+<h2 id="k3-kontrafaktisk">Kontrafaktisk tenkning</h2>
+<p>Et av de viktigste spørsmålene i effektiv altruisme er: <em>Hva ville skjedd hvis jeg ikke hadde gjort dette?</em> Den virkelige effekten av en handling er forskjellen mellom det som skjer når du handler, og det som ville skjedd uten deg. Dette kalles <dfn id="def-kontrafaktisk">kontrafaktisk påvirkning</dfn>.</p>
+<p>Kontrafaktisk tenkning kan gi overraskende svar:</p>
+<ul>
+<li>Hvis du tar en jobb i en hjelpeorganisasjon, er påvirkningen din ikke alt det gode du gjør i jobben. Hadde du ikke tatt den, ville noen andre fått den. Påvirkningen din er forskjellen mellom deg og den som ellers ville fått stillingen – pluss det den personen gjør i stedet.</li>
+<li>Hvis en organisasjon allerede har nok penger til alt den planlegger, utretter en ekstra gave lite. Derfor vurderer GiveWell om organisasjoner har <dfn id="def-rom">rom for mer finansiering</dfn>: om de har konkrete planer og kapasitet til å bruke <em>ekstra</em> penger godt.</li>
+<li>Frivillig arbeid i utlandet kan noen ganger fortrenge lokale arbeidere som kunne gjort den samme jobben, og som trenger inntekten.</li>
+</ul>
+
+<h2 id="k3-marginal">Marginal tenkning</h2>
+<p>Nært beslektet er <dfn id="def-marginal">marginal tenkning</dfn>: Det som betyr noe, er hva den <em>neste</em> kronen eller timen oppnår – ikke gjennomsnittet av alt som allerede er gjort. De første ressursene som settes inn mot et problem, gjør ofte mest nytte, fordi de brukes på de beste mulighetene. Hvis myggnett først deles ut der det er mest malaria, må de neste nettene gå til områder med noe lavere risiko. Dette kalles <dfn id="def-avtagende-avkastning">avtagende avkastning</dfn>, og det er grunnen til at forsømte problemer kan være spesielt lovende (se <a class="ref" href="#k4-forsomt"></a>).</p>
+
+<h2 id="k3-forventet">Forventet verdi</h2>
+<p>Mange valg handler om usikre utfall. Et forskningsprosjekt kan lykkes eller mislykkes, og en politisk kampanje kan vinne eller tape. For å sammenligne slike valg bruker effektive altruister ofte <dfn id="def-forventet-verdi">forventet verdi</dfn>: Man ganger verdien av hvert mulig utfall med sannsynligheten for at det inntreffer, og legger sammen.</p>
+<div class="formel">Forventet verdi <span class="lik">=</span> sannsynlighet<sub>1</sub> × verdi<sub>1</sub> + sannsynlighet<sub>2</sub> × verdi<sub>2</sub> + …</div>
+
+<div class="boks eksempel"><span class="etikett">Eksempel <span class="navn">Sikker eller usikker gevinst?</span></span>
+<p>Prosjekt X redder med sikkerhet 10 liv. Prosjekt Y har 10 % sjanse for å redde 200 liv og 90 % sjanse for ikke å redde noen.</p>
+<table class="regning">
+<tr><td>Forventet verdi, X:</td><td class="tall">1,0 × 10</td><td class="tall">= 10 liv</td></tr>
+<tr><td>Forventet verdi, Y:</td><td class="tall">0,1 × 200 + 0,9 × 0</td><td class="tall">= 20 liv</td></tr>
+</table>
+<p>Prosjekt Y har dobbelt så høy forventet verdi, selv om det mest sannsynlige utfallet er at det ikke oppnår noe som helst.</p>
+</div>
+
+<p>Forventet verdi forklarer hvorfor noen givere bevisst satser på usikre prosjekter. Open Philanthropy kalte dette <dfn id="def-treffbasert">treffbasert giving</dfn> (<em>hits-based giving</em>): Man aksepterer at de fleste satsingene mislykkes, fordi noen få kan lykkes så godt at de mer enn veier opp for resten.</p>
+<p>Metoden har likevel svakheter. Sannsynlighetene er ofte gjetninger, og små feil i anslagene kan gi store utslag. Mange vil også være <em>risikoaverse</em> når det gjelder andres liv: Er det virkelig riktig å gi opp ti sikre liv for en sjanse til å redde flere? Og hva gjør vi med svært små sannsynligheter for enorme gevinster? Det problemet drøfter vi i <a class="ref" href="#k7-innvendinger"></a>.</p>
+
+<h2 id="k3-maal">Å måle det gode: QALY, DALY og WELLBY</h2>
+<p>For å sammenligne tiltak som gjør helt ulike ting – forebygger malaria, behandler depresjon eller øker inntekter – trenger man en felles «valuta». Innen helse er disse målene vanligst:</p>
+<ul>
+<li><dfn id="def-qaly">QALY</dfn> (<em>kvalitetsjustert leveår</em>): Ett år med full helse teller som 1. Et år med nedsatt helse teller mindre, for eksempel 0,7. En behandling som gir en person ti ekstra år med livskvalitet 0,7, gir altså 7 QALY.</li>
+<li><dfn id="def-daly">DALY</dfn> (<em>helsetapsjustert leveår</em>): Det omvendte målet. Det måler tapte friske leveår, både på grunn av tidlig død og på grunn av sykdom og funksjonsnedsettelse. Verdens helseorganisasjon og forskningsprosjektet Global Burden of Disease bruker DALY for å sammenligne sykdomsbyrden i ulike land.</li>
+<li><dfn id="def-wellby">WELLBY</dfn> (<em>trivselsjustert leveår</em>): Et nyere mål som tar utgangspunkt i hvor fornøyde folk sier at de er med livet. Én WELLBY tilsvarer at én person får ett poeng høyere livstilfredshet på en skala fra 0 til 10 i ett år. Organisasjonen Happier Lives Institute bruker WELLBY for å sammenligne for eksempel psykisk helsehjelp med kontantoverføringer.</li>
+</ul>
+<p>Alle slike mål bygger på verdivalg. Hvor mye skal et år med blindhet telle sammenlignet med et år med full helse? Kritikere har påpekt at QALY-beregninger kan gi inntrykk av at liv med funksjonsnedsettelse er mindre verdt. Og mange goder – verdighet, frihet, rettferdighet, fellesskap – er vanskelige å fange i ett tall. Tilhengerne svarer at vi uansett må prioritere, og at det er bedre å gjøre verdivalgene synlige enn å skjule dem.</p>
+
+<div class="boks fakta"><span class="etikett">Fakta <span class="navn">Prioritering i norsk helsevesen</span></span>
+<p>Effektiv altruisme er ikke alene om å prioritere etter effekt. Norsk helsevesen prioriterer etter tre kriterier som ble formulert i stortingsmeldingen <em>Verdier i pasientens helsetjeneste</em> (Meld. St. 34 (2015–2016)): <strong>nytte</strong> (hvor mye helse tiltaket gir), <strong>ressursbruk</strong> (hva det koster) og <strong>alvorlighet</strong> (hvor alvorlig tilstanden er). Når systemet Nye metoder vurderer om sykehusene skal ta i bruk nye legemidler, ser man blant annet på kostnad per vunnet kvalitetsjustert leveår. Forskjellen er at helsevesenet prioriterer innenfor Norges grenser, mens effektiv altruisme stiller spørsmålet globalt.</p>
+</div>
+
+<h2 id="k3-bevis">Hvor gode er bevisene?</h2>
+<p>Et anslag er aldri bedre enn bevisene det bygger på. Forskere skiller ofte mellom ulike typer bevis, her ordnet fra svakest til sterkest:</p>
+<ol>
+<li><strong>Enkelthistorier og erfaringer</strong> kan være nyttige for å forstå et problem, men sier lite om hva som virker generelt.</li>
+<li><strong>Observasjonsstudier</strong> sammenligner grupper som allerede er forskjellige. Problemet er at forskjellene i resultater kan skyldes andre ting enn tiltaket.</li>
+<li><strong>Randomiserte kontrollerte studier</strong> fordeler deltakerne tilfeldig i en gruppe som får tiltaket, og en kontrollgruppe som ikke får det. Fordi fordelingen er tilfeldig, blir gruppene i gjennomsnitt like, og forskjeller i resultatene kan tilskrives tiltaket. En slik studie kalles en <dfn id="def-rct">RCT</dfn> (<em>randomized controlled trial</em>).</li>
+<li><strong>Systematiske oversikter og metaanalyser</strong> samler og vurderer resultatene fra mange studier.</li>
+</ol>
+<p>Selv gode studier har begrensninger. Et tiltak som virket i Kenya i 2005, virker ikke nødvendigvis i India i 2026. Dette kalles problemet med <dfn id="def-ekstern">ekstern validitet</dfn>. Og noen av de viktigste spørsmålene – for eksempel hvordan man best reduserer risikoen for atomkrig – kan ikke undersøkes med randomiserte forsøk i det hele tatt.</p>
+
+<div class="boks eksempel"><span class="etikett">Eksempel <span class="navn">Da studiene viste det motsatte</span></span>
+<p>I USA ble programmet «Scared Straight» populært fra slutten av 1970-tallet. Ungdom som hadde begått lovbrudd, ble tatt med på besøk i fengsler for å bli skremt fra en kriminell løpebane. Programmet virket fornuftig og fikk mye skryt. Men da forskere samlet resultatene fra flere randomiserte studier, fant de at deltakerne begikk <em>flere</em> lovbrudd etterpå enn ungdom som ikke deltok.<span class="fn">Petrosino mfl. (2013).</span> Uten kontrollerte studier kunne et skadelig tiltak ha fortsatt i mange år.</p>
+</div>
+
+<div class="boks debatt"><span class="etikett">Til diskusjon <span class="navn">Måler vi det som er lett å måle?</span></span>
+<p>Kritikere hevder at vektleggingen av målbare resultater gjør at effektive altruister foretrekker enkle helsetiltak framfor arbeid for politisk endring, menneskerettigheter eller bedre institusjoner – ikke fordi slikt arbeid er mindre viktig, men fordi effektene er vanskeligere å måle. Dette kalles noen ganger <em>lyktestolpeeffekten</em>, etter historien om mannen som leter etter nøklene sine under en gatelykt. Han mistet dem ikke der, men det er der lyset er. Hvordan bør vi vurdere tiltak som er viktige, men vanskelige å måle?</p>
+</div>
+
+<div class="boks sammendrag"><span class="etikett">Sammendrag</span>
+<ul>
+<li>Kostnadseffektiviteten til ulike tiltak kan variere enormt. Derfor kan valget av tiltak bety mer enn hvor mye man gir.</li>
+<li>Kostnadseffektivitet er kostnad per oppnådd resultat.</li>
+<li>Kontrafaktisk tenkning spør hva som hadde skjedd uten deg. Marginal tenkning spør hva den neste kronen oppnår.</li>
+<li>Forventet verdi er summen av sannsynlighet ganger verdi for alle mulige utfall.</li>
+<li>QALY, DALY og WELLBY gjør det mulig å sammenligne svært ulike tiltak, men bygger på verdivalg.</li>
+<li>Randomiserte kontrollerte studier gir sterke bevis, men har begrensninger.</li>
+</ul></div>
+
+<section class="oppgaver">
+<h2 class="unr">Oppgaver</h2>
+<h3>Forstå</h3>
+<ol class="oppg">
+<li class="o">Forklar forskjellen på kontrafaktisk og marginal tenkning, og gi et eget eksempel på hver.</li>
+<li class="o">Hva er en randomisert kontrollert studie, og hvorfor regnes den som et sterkt bevis?</li>
+<li class="o">Hva er forskjellen på QALY og DALY?</li>
+</ol>
+<h3>Regn</h3>
+<ol class="oppg">
+<li class="o" id="o-malaria">Et tiltak koster 2 millioner kroner og forhindrer 400 malariatilfeller. Hva er kostnaden per forhindret tilfelle? Hvor mange tilfeller forhindrer en gave på 25 000 kroner?</li>
+<li class="o" id="o-forventet">Prosjekt A har 50 % sjanse for å hjelpe 1 000 mennesker og 50 % sjanse for ikke å hjelpe noen. Prosjekt B hjelper med sikkerhet 400 mennesker. Regn ut forventet verdi for begge prosjektene. Hvilket ville du valgt, og hvorfor?</li>
+<li class="o" id="o-qaly">En behandling gir en pasient livskvalitet 0,6 i stedet for 0,3 i ti år. Pasienten ville levd like lenge uten behandlingen. Hvor mange QALY gir behandlingen? Den koster 450 000 kroner. Hva er kostnaden per QALY?</li>
+<li class="o" id="o-kontrafaktisk">Du får tilbud om en jobb i en hjelpeorganisasjon, der innsatsen din vil være verdt 100 «enheter godt». Den nest beste kandidaten ville gjort en innsats verdt 80 enheter. Hva er den kontrafaktiske påvirkningen din hvis du tar jobben, dersom vi ser bort fra hva dere begge ellers ville gjort? Hvilke andre forhold burde du ta med i vurderingen?</li>
+</ol>
+<h3>Drøft</h3>
+<ol class="oppg">
+<li class="o">Hvilke goder er vanskelige å måle? Betyr det at de er mindre viktige?</li>
+<li class="o">Er det riktig å velge et usikkert prosjekt med høyere forventet verdi framfor et sikkert prosjekt med lavere forventet verdi når det gjelder menneskeliv?</li>
+<li class="o">Drøft fordeler og ulemper ved å bruke QALY når det norske helsevesenet prioriterer.</li>
+</ol>
+</section>
+</section>
