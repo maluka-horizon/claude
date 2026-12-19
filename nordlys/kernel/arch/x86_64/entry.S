@@ -212,6 +212,7 @@ switch_context:
 .global kthread_trampoline
 kthread_trampoline:
     call sched_finish_switch_new
+    sti
     movq %r12, %rdi
     call *%rbx
     movq %rax, %rdi
