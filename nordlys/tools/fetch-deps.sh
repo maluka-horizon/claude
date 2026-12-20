@@ -72,6 +72,33 @@ if [ ! -f "$DEPS/fonts/.done" ]; then
     touch "$DEPS/fonts/.done"
 fi
 
+# --- musl libc (MIT) and BusyBox (GPL-2.0) sources ----------------------------
+# Built from source by tools/build-musl.sh and tools/build-busybox.sh.
+fetch "$UBUNTU/pool/universe/m/musl/musl_1.2.6.orig.tar.gz" \
+    d585fd3b613c66151fc3249e8ed44f77020cb5e6c1e635a616d3f9f82460512a "$CACHE/musl-1.2.6.tar.gz"
+fetch "$UBUNTU/pool/main/b/busybox/busybox_1.37.0.orig.tar.bz2" \
+    3311dff32e746499f4df0d5df04d7eb396382d7e108bb9250e7b519b837043a4 "$CACHE/busybox-1.37.0.tar.bz2"
+
+# --- Linux UAPI headers (GPL-2.0 WITH Linux-syscall-note) ----------------------
+# Needed by BusyBox and other programs that use <linux/*.h> on top of musl.
+# The version from the noble release pocket stays in the archive permanently.
+fetch "$UBUNTU/pool/main/l/linux/linux-libc-dev_6.8.0-31.31_amd64.deb" \
+    21c631ba4da3d38d92a133e28a8a14278e1e00174ed135a20661d1e532e05ca5 "$CACHE/linux-libc-dev.deb"
+if [ ! -f "$DEPS/kernel-headers/.done" ]; then
+    deb_extract "$CACHE/linux-libc-dev.deb" "$CACHE/x-linux-headers"
+    rm -rf "$DEPS/kernel-headers"
+    mkdir -p "$DEPS/kernel-headers"
+    for d in "$CACHE"/x-linux-headers/usr/include/*/; do
+        name=$(basename "$d")
+        case "$name" in
+            x86_64-linux-gnu) cp -a "$d/asm" "$DEPS/kernel-headers/asm" ;;
+            *) cp -a "$d" "$DEPS/kernel-headers/$name" ;;
+        esac
+    done
+    rm -rf "$CACHE/x-linux-headers"
+    touch "$DEPS/kernel-headers/.done"
+fi
+
 if [ -x "$ROOT/tools/fetch-thirdparty.sh" ] && [ "${SKIP_THIRDPARTY:-0}" != 1 ]; then
     "$ROOT/tools/fetch-thirdparty.sh"
 fi

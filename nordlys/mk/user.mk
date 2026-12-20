@@ -1,2 +1,75 @@
-# Native userland build rules (filled in as components are added).
-USER_TARGETS :=
+# Native userland: musl/clang toolchain, BusyBox, init and the guest tests.
+# Sources come from deps/ (run `make deps` first).
+TOOLCHAIN := $(BUILD)/toolchain
+KHDR := $(DEPS)/kernel-headers
+MUSL_TARBALL := $(DEPS)/cache/musl-1.2.6.tar.gz
+BUSYBOX_TARBALL := $(DEPS)/cache/busybox-1.37.0.tar.bz2
+USER_OUT := $(BUILD)/user/out
+TESTS_OUT := $(BUILD)/tests/out
+LIBGCC64 := $(shell gcc -print-libgcc-file-name)
+LIBGCC32 := $(shell gcc -m32 -print-libgcc-file-name)
+
+# $(1) = musl arch, $(2) = clang triple, $(3) = libgcc.a
+define musl_toolchain
+$(TOOLCHAIN)/musl-$(1)/.stamp: $(MUSL_TARBALL) $(ROOT)/tools/build-musl.sh
+	@echo "  MUSL    $(1)"
+	$(Q)$(ROOT)/tools/build-musl.sh $(1) $(MUSL_TARBALL) $(TOOLCHAIN)/musl-src-$(1) $(TOOLCHAIN)/musl-$(1)
+	$(Q)touch $$@
+
+$(TOOLCHAIN)/$(1)/note.o: $(ROOT)/userland/lib/note.S
+	@mkdir -p $$(dir $$@)
+	$(Q)$(CC) --target=$(2) -c $$< -o $$@
+
+$(TOOLCHAIN)/bin/$(1)-nordlys-cc: $(ROOT)/tools/nordlys-cc.in $(TOOLCHAIN)/musl-$(1)/.stamp $(TOOLCHAIN)/$(1)/note.o
+	@mkdir -p $$(dir $$@)
+	$(Q)sed -e 's|@SYSROOT@|$(TOOLCHAIN)/musl-$(1)|' -e 's|@TRIPLE@|$(2)|' -e 's|@LIBGCC@|$(3)|' \
+	    -e 's|@NOTE@|$(TOOLCHAIN)/$(1)/note.o|' -e 's|@KHDR@|$(KHDR)|' -e 's|@RES@|$(CLANG_RESDIR)|' \
+	    $$< >$$@.tmp
+	$(Q)chmod +x $$@.tmp && mv $$@.tmp $$@
+endef
+$(eval $(call musl_toolchain,x86_64,x86_64-linux-musl,$(LIBGCC64)))
+$(eval $(call musl_toolchain,i386,i386-linux-musl,$(LIBGCC32)))
+NCC := $(TOOLCHAIN)/bin/x86_64-nordlys-cc
+NCC32 := $(TOOLCHAIN)/bin/i386-nordlys-cc
+
+USER_CFLAGS := -O2 -std=gnu17 -Wall -Wextra -Wno-unused-parameter -Wno-sign-compare $(REPRO)
+
+.PHONY: toolchain userland guest-tests
+toolchain: $(NCC) $(NCC32)
+
+# ---- BusyBox (GPL-2.0) -------------------------------------------------------------------
+BUSYBOX := $(BUILD)/user/busybox/busybox
+$(BUSYBOX): $(BUSYBOX_TARBALL) $(NCC) $(ROOT)/userland/busybox/config.frag $(ROOT)/tools/build-busybox.sh
+	@echo "  BUSYBOX"
+	$(Q)$(ROOT)/tools/build-busybox.sh $(BUSYBOX_TARBALL) $(BUILD)/user/busybox-src $(NCC) \
+	    $(ROOT)/userland/busybox/config.frag $@
+
+# Installs the binary and one symlink per applet (init is Nordlys' own).
+$(USER_OUT)/bin/busybox: $(BUSYBOX)
+	@echo "  INSTALL busybox"
+	$(Q)mkdir -p $(USER_OUT)/bin
+	$(Q)cp $< $@
+	$(Q)for a in $$($< --list-full); do \
+	    case "$$a" in sbin/init|linuxrc|bin/busybox) continue ;; esac; \
+	    mkdir -p $(USER_OUT)/$$(dirname $$a); ln -sf /bin/busybox $(USER_OUT)/$$a; \
+	done
+
+# ---- Nordlys programs ----------------------------------------------------------------------
+$(USER_OUT)/sbin/init: $(ROOT)/userland/init/init.c $(NCC)
+	@echo "  NCC     $(patsubst $(ROOT)/%,%,$<)"
+	@mkdir -p $(dir $@)
+	$(Q)$(NCC) $(USER_CFLAGS) -o $@ $<
+
+# ---- guest tests (run inside Nordlys by /system/tests/runner) ---------------------------
+GUEST_TEST_SRCS := $(wildcard $(ROOT)/tests/guest/t_*.c)
+GUEST_TESTS := $(patsubst $(ROOT)/tests/guest/%.c,$(TESTS_OUT)/%,$(GUEST_TEST_SRCS)) $(TESTS_OUT)/runner
+
+$(TESTS_OUT)/%: $(ROOT)/tests/guest/%.c $(ROOT)/tests/guest/t.h $(NCC)
+	@echo "  NCC     $(patsubst $(ROOT)/%,%,$<)"
+	@mkdir -p $(dir $@)
+	$(Q)$(NCC) $(USER_CFLAGS) -o $@ $< -lpthread
+
+guest-tests: $(GUEST_TESTS)
+userland: $(USER_OUT)/sbin/init $(USER_OUT)/bin/busybox
+
+USER_TARGETS := $(USER_OUT)/sbin/init $(USER_OUT)/bin/busybox $(GUEST_TESTS)

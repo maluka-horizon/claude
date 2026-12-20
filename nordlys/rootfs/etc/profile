@@ -1,0 +1,14 @@
+# System-wide shell profile for Nordlys (sourced by login shells).
+export PATH=/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin
+export PAGER=less
+export EDITOR=vi
+umask 022
+if [ "$(id -u)" = 0 ]; then
+    PS1='\[\e[1;36m\]\h\[\e[0m\]:\[\e[1;34m\]\w\[\e[0m\]# '
+else
+    PS1='\[\e[1;36m\]\u@\h\[\e[0m\]:\[\e[1;34m\]\w\[\e[0m\]$ '
+fi
+export PS1
+alias ls='ls --color=auto'
+alias ll='ls -l'
+[ -r /etc/motd ] && cat /etc/motd

@@ -39,7 +39,8 @@ else
 fi
 if [ "$SERIAL" = stdio ]; then ARGS+=(-serial stdio); else ARGS+=(-serial "file:$SERIAL"); fi
 if [ $HEADLESS = 1 ]; then ARGS+=(-display none); fi
-if [ -n "$CMDLINE" ]; then ARGS+=(-fw_cfg "name=opt/nordlys/cmdline,string=$CMDLINE"); fi
+# QEMU option syntax: a literal comma is written as ",,".
+if [ -n "$CMDLINE" ]; then ARGS+=(-fw_cfg "name=opt/nordlys/cmdline,string=${CMDLINE//,/,,}"); fi
 if [ $UEFI = 1 ]; then
     CODE=/usr/share/OVMF/OVMF_CODE_4M.fd
     VARS_SRC=/usr/share/OVMF/OVMF_VARS_4M.fd

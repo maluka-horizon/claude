@@ -4,6 +4,7 @@
 #include <kernel/arch.h>
 #include <kernel/cpu.h>
 #include <kernel/interrupts.h>
+#include <kernel/lifecycle.h>
 #include <kernel/log.h>
 #include <kernel/mm.h>
 #include <kernel/process.h>
@@ -123,7 +124,12 @@ void prepare_signal(Process* p, int s) {
             p->stopped = false;
             p->continued_report = true;
             p->stop_wq.wake_all();
-            if (p->parent) p->parent->child_wait.wake_all();
+            // The parent's wait4 sleeps until child_events changes (it is
+            // normally bumped under g_tree_lock, which cannot be taken here).
+            if (Process* parent = __atomic_load_n(&p->parent, __ATOMIC_ACQUIRE)) {
+                __atomic_add_fetch(&parent->child_events, 1, __ATOMIC_RELEASE);
+                parent->child_wait.wake_all();
+            }
         }
     } else if (is_stop_signal(s)) {
         p->shared_sigpending &= ~bit(SIGCONT);
@@ -702,7 +708,7 @@ int send_tid(Process* p, u32 tid, int s, const SigInfo* info) {
             kick(t);
         }
         p->stop_wq.wake_all();
-    } else if (!ignored(p, s) || (target->sigmask & bit(s))) {
+    } else if (!ignored(p, s) || ((target->sigmask | target->real_blocked) & bit(s))) {
         queue_info(&target->siginfo_pending[s - 1], &target->sigpending, s, info);
         p->signalfd_wq.wake_all();
         kick(target);
@@ -774,7 +780,7 @@ int send_thread(Thread* t, int s, const SigInfo* info) {
         return 0;
     }
     prepare_signal(p, s);
-    if (!ignored(p, s) || (t->sigmask & bit(s))) {
+    if (!ignored(p, s) || ((t->sigmask | t->real_blocked) & bit(s))) {
         queue_info(&t->siginfo_pending[s - 1], &t->sigpending, s, info);
         p->signalfd_wq.wake_all();
         if (s == SIGKILL) {
@@ -799,7 +805,7 @@ int send_process(Process* p, int s, const SigInfo* info) {
     if (ignored(p, s)) {
         bool blocked_everywhere = true;
         for (Thread* t : p->threads)
-            if (!(t->sigmask & bit(s))) blocked_everywhere = false;
+            if (!((t->sigmask | t->real_blocked) & bit(s))) blocked_everywhere = false;
         if (!blocked_everywhere) {
             p->lock.unlock(irq);
             return 0;
@@ -944,7 +950,7 @@ void do_group_stop(int signo) {
             si.status = signo;
             send_process(parent, SIGCHLD, &si);
         }
-        parent->child_wait.wake_all();
+        proc::report_job_change(p);
     }
 }
 

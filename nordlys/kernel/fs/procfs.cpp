@@ -5,6 +5,7 @@
 #include <kernel/process.h>
 #include <kernel/signal.h>
 #include <kernel/smp.h>
+#include <kernel/sysrq.h>
 #include <kernel/time.h>
 #include <kernel/tty.h>
 #include <kernel/uts.h>
@@ -60,7 +61,7 @@ enum class Gen : u8 {
     None, Meminfo, Cpuinfo, Uptime, Loadavg, Stat, Version, Filesystems, Cmdline, Devices, Swaps, Partitions,
     Interrupts, Hostname, Domainname, Ostype, Osrelease, KVersion, PidMax, BootId, Uuid, ThreadsMax, NgroupsMax,
     Overcommit, MaxMapCount, FileMax, NrOpen, PipeMaxSize, CapLastCap, Mmap_min_addr, Ptrace_scope, Somaxconn,
-    Printk, Tainted, Entropy, Self_mounts
+    Printk, Tainted, Entropy, Self_mounts, Sysrq
 };
 
 enum class PF : u8 {
@@ -145,6 +146,7 @@ const Entry kRoot[] = {
     {"partitions", K::File, DT_REG, Gen::Partitions, nullptr, 0444},
     {"interrupts", K::File, DT_REG, Gen::Interrupts, nullptr, 0444},
     {"mounts", K::Link, DT_LNK, Gen::Self_mounts, nullptr, 0777},
+    {"sysrq-trigger", K::File, DT_REG, Gen::Sysrq, nullptr, 0200},
     {"sys", K::Dir, DT_DIR, Gen::None, kSys, 0555},
     {nullptr, K::File, 0, Gen::None, nullptr, 0},
 };
@@ -565,6 +567,7 @@ void gen_static(String& s, Gen g) {
         case Gen::PipeMaxSize: s.append("1048576\n"); break;
         case Gen::Somaxconn: s.append("4096\n"); break;
         case Gen::None:
+        case Gen::Sysrq:
         case Gen::Self_mounts: break;
     }
 }
@@ -679,6 +682,10 @@ i64 ProcFile::write(UBuf buf, usize n, u64*) {
             return (i64)n;
         }
         if (!root) return -EPERM;
+        if (g == Gen::Sysrq) {
+            for (usize i = 0; i < k; i++) sysrq::handle(tmp[i]);
+            return (i64)n;
+        }
         return (i64)n;  // accepted, ignored (tunables without effect)
     }
     if (pino->kind == K::PidFile && pino->pentry) {

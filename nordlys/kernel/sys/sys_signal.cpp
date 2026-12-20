@@ -115,13 +115,17 @@ i64 sys_rt_sigtimedwait(const u64* uset, u8* uinfo, const KTimespec* uts, usize 
         Process* p = t->process;
         // Temporarily unblock the awaited signals so that they wake us.
         bool irq = p->lock.lock();
+        // real_blocked keeps them "blocked" for the generation-time ignore
+        // check (an ignored signal that is waited for must still queue).
         u64 saved = t->sigmask;
+        t->real_blocked = saved | set;
         t->sigmask &= ~set;
         p->lock.unlock(irq);
         WaitQueue wq;
         int r = wait_event(wq, [] { return false; }, true, deadline);
         irq = p->lock.lock();
         t->sigmask = saved;
+        t->real_blocked = 0;
         p->lock.unlock(irq);
         s = sig::dequeue_from(set, &info);
         if (!s) return r == WAIT_TIMEOUT ? -EAGAIN : -EINTR;

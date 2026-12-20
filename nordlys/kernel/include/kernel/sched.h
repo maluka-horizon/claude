@@ -114,6 +114,7 @@ struct Thread {
     u64 sigmask = 0;
     u64 sigpending = 0;  // thread-directed
     u64 saved_sigmask = 0;
+    u64 real_blocked = 0;  // mask before rt_sigtimedwait unblocked the awaited set
     bool restore_sigmask = false;
     u64 altstack_sp = 0, altstack_size = 0;
     u32 altstack_flags = 2;  // SS_DISABLE
@@ -178,6 +179,7 @@ void setup_process_kernel_entry(Thread* t, i64 (*fn)(void*), void* arg);
 void set_current_name(const char* n);
 // Iterate all threads (for /proc). Callback runs with the thread list locked.
 void for_each_thread(void (*fn)(Thread*, void*), void* ctx);
+void dump_threads(bool blocked_only);
 extern Spinlock g_rq_lock;
 extern Spinlock g_threads_lock;
 }  // namespace sched

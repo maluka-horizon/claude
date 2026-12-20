@@ -52,7 +52,7 @@ void files_put(FdTable* t) {
 void notify_parent_locked(Process* child) {
     Process* parent = child->parent;
     if (!parent) return;
-    parent->child_events++;
+    __atomic_add_fetch(&parent->child_events, 1, __ATOMIC_RELEASE);
     parent->child_wait.wake_all();
 }
 

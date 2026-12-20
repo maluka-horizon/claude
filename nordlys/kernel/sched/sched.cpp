@@ -263,8 +263,10 @@ Thread* new_thread_object(Process* p, i32 tid) {
 
 // Prepares the initial switch_context() frame: returns into
 // kthread_trampoline with rbx = fn and r12 = arg.
-void setup_kernel_frame(Thread* t, i64 (*fn)(void*), void* arg) {
-    u64* sp = reinterpret_cast<u64*>(t->kstack_top);
+// Builds the initial switch_context() frame of a kernel thread just below
+// `top` (the stack top, or below a reserved TrapFrame).
+void setup_kernel_frame_at(Thread* t, u64 top, i64 (*fn)(void*), void* arg) {
+    u64* sp = reinterpret_cast<u64*>(top);
     sp[-1] = reinterpret_cast<u64>(kthread_trampoline);
     sp[-2] = 0;                           // rbp
     sp[-3] = reinterpret_cast<u64>(fn);   // rbx
@@ -274,6 +276,8 @@ void setup_kernel_frame(Thread* t, i64 (*fn)(void*), void* arg) {
     sp[-7] = 0;                           // r15
     t->saved_rsp = reinterpret_cast<u64>(&sp[-7]);
 }
+
+void setup_kernel_frame(Thread* t, i64 (*fn)(void*), void* arg) { setup_kernel_frame_at(t, t->kstack_top, fn, arg); }
 
 // Load average (Linux fixed point: 11 fractional bits), sampled every 5 s.
 constexpr u64 FSHIFT = 11, FIXED_1 = 1 << FSHIFT;
@@ -366,9 +370,12 @@ void setup_user_thread(Thread* t) {
     t->user_frame = reinterpret_cast<TrapFrame*>(t->kstack_top - sizeof(TrapFrame));
 }
 
+// A process thread that starts in the kernel (init) and later leaves through
+// the TrapFrame at the top of its stack: the kernel frame goes below it.
 void setup_process_kernel_entry(Thread* t, i64 (*fn)(void*), void* arg) {
-    setup_kernel_frame(t, fn, arg);
-    t->user_frame = reinterpret_cast<TrapFrame*>(t->kstack_top - sizeof(TrapFrame));
+    u64 frame = t->kstack_top - sizeof(TrapFrame);
+    setup_kernel_frame_at(t, frame, fn, arg);
+    t->user_frame = reinterpret_cast<TrapFrame*>(frame);
 }
 
 void copy_current_fpu(Thread* dst) {
@@ -500,6 +507,47 @@ void set_current_name(const char* n) { strlcpy(current_thread()->name, n, sizeof
 void for_each_thread(void (*fn)(Thread*, void*), void* ctx) {
     bool irq = g_threads_lock.lock();
     for (Thread* t : g_all_threads) fn(t, ctx);
+    g_threads_lock.unlock(irq);
+}
+
+// Debug dump of every thread (sysrq 't'): state, wait object, signal state,
+// the system call it is in and a frame-pointer backtrace of its kernel stack.
+// Addresses are resolved offline (llvm-addr2line -e build/nordlys.elf).
+void dump_threads(bool blocked_only) {
+    bool irq = g_threads_lock.lock();
+    kprintf("---- threads (%s) ----\n", blocked_only ? "blocked" : "all");
+    for (Thread* t : g_all_threads) {
+        if (t->is_idle) continue;
+        if (blocked_only && t->state != ThreadState::Blocked && t->state != ThreadState::Stopped) continue;
+        static const char* const kState[] = {"R", "Run", "S", "T", "Z"};
+        Process* p = t->process;
+        kprintf("tid %u pid %d %-15s %s%s cpu %d wait %p", t->tid, p ? p->pid : 0,
+                t->name[0] ? t->name : (p ? p->comm : "?"), kState[(int)t->state], t->interruptible ? "(i)" : "",
+                t->cpu, t->wait_obj);
+        if (!t->kernel_thread) {
+            kprintf(" sig %llx/%llx mask %llx", (unsigned long long)t->sigpending,
+                    (unsigned long long)(p ? p->shared_sigpending : 0), (unsigned long long)t->sigmask);
+            TrapFrame* f = t->user_frame;
+            if (f && f->vector == VEC_SYSCALL_MARK) kprintf(" sys %llu", (unsigned long long)f->rax);
+            if (f) kprintf(" urip %llx", (unsigned long long)f->rip);
+        }
+        kprintf("\n");
+        if (t->on_cpu || !t->saved_rsp) continue;
+        // switch_context frame: r15 r14 r13 r12 rbx rbp ret
+        const u64* sw = reinterpret_cast<const u64*>(t->saved_rsp);
+        u64 lo = reinterpret_cast<u64>(t->kstack), hi = t->kstack_top;
+        kprintf("    bt %llx", (unsigned long long)sw[6]);
+        u64 rbp = sw[5];
+        for (int depth = 0; depth < 12 && rbp >= lo && rbp + 16 <= hi && !(rbp & 7); depth++) {
+            const u64* fr = reinterpret_cast<const u64*>(rbp);
+            if (!fr[1]) break;
+            kprintf(" %llx", (unsigned long long)fr[1]);
+            if (fr[0] <= rbp) break;
+            rbp = fr[0];
+        }
+        kprintf("\n");
+    }
+    kprintf("---- runnable %u, switches %llu ----\n", runnable_count(), (unsigned long long)context_switches());
     g_threads_lock.unlock(irq);
 }
 
