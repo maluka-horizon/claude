@@ -1,0 +1,52 @@
+# Veikart
+
+| # | Milepæl | Status |
+|---|---|---|
+| 1 | Utviklingsmiljø og reproduserbart byggesystem | ferdig |
+| 2 | Oppstartbar kjerne og grunnleggende maskinvarestøtte | ferdig |
+| 3 | Minnestyring, prosesser og systemkall | ferdig |
+| 4 | Filsystem, terminal og grunnleggende brukerland | nesten ferdig |
+| 5 | ELF-lasting og Linux-kompatibilitet | neste |
+| 6 | PE-lasting og Windows-kompatibilitet | ikke påbegynt |
+| 7 | Grafisk skrivebordsmiljø | ikke påbegynt (konsoll-grafikk og fonter finnes) |
+| 8 | Integrasjon og samtidig kjøring av flere ABI-er | ikke påbegynt |
+| 9 | Optimalisering, stabilitetstesting og feilretting | løpende |
+| 10 | Endelig dokumentasjon og levering | løpende |
+
+## 4 — Filsystem, terminal, brukerland
+
+- [x] VFS, tmpfs, procfs, sysfs, devfs, initrd, rør, FIFO
+- [x] TTY-linjedisiplin, PTY, kontrollerende terminal, jobbkontroll
+- [x] musl-verktøykjede, BusyBox, init, innloggingsskall
+- [x] automatisk testsuite i QEMU (BIOS, UEFI, skall)
+- [ ] AF_UNIX-sokler (trengs av skrivebordet og mange programmer)
+- [ ] blokkenhet (virtio-blk / AHCI) og persistent filsystem (ext2)
+
+## 5 — Linux-kompatibilitet
+
+- [ ] `PT_INTERP`: glibc `ld.so` lastes av kjernen; ≥ 3 dynamisk lenkede programmer fra Ubuntu
+- [ ] ≥ 5 uavhengig kompilerte statiske programmer (Ubuntu-pakker, Go-program)
+- [ ] ELF32 (i386) statisk og dynamisk; a.out-laster
+- [ ] manglende systemkall som programmene avdekker
+
+## 6 — Windows-kompatibilitet
+
+- [ ] PE32+/PE32-laster i brukerrom, `execve` av `.exe`
+- [ ] ntdll/kernel32/msvcrt-delmengde, SEH, tråder, TLS-tilbakekall
+- [ ] ≥ 3 Win64-konsollprogrammer (egne og uavhengig kompilerte)
+- [ ] user32/gdi32-delmengde koblet til skrivebordet; ≥ 1 Win32 GUI-program
+
+## 7 — Skrivebord
+
+- [ ] framebuffer- og inndataenheter for brukerrom, skjermtjener med delt minne
+- [ ] kompositor med skadesporing, avrundede hjørner, gjennomsiktighet, temaer
+- [ ] oppgavelinje, programmeny, snapping, virtuelle skrivebord
+- [ ] terminal, filbehandler, innstillinger, oppgavebehandler
+
+## 8–10 — Integrasjon, stabilitet, levering
+
+- [ ] samtidig kjøring av PE, ELF og native programmer i én test
+- [ ] FPS-måling i 1080p, minne i tomgang, oppstartstid med KVM
+- [ ] 72 timers stabilitetskjøring
+- [ ] nettverksstabel (virtio-net + lwIP)
+- [ ] endelig dokumentasjon, Pull Request klar for gjennomgang
