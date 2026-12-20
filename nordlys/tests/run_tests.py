@@ -8,7 +8,8 @@ console, and writes machine-readable results to build/test-results/.
 Suites:
   guest      boot (BIOS) with "nordlys.test": runs /system/tests/runner inside
              Nordlys, which runs every t_* program and reports TEST lines
-  uefi       boot through OVMF (UEFI) and run a short guest test
+  uefi       boot the raw disk image (IMG) through OVMF (UEFI) and run a
+             short guest test
   shell      boot to the login shell and drive it over the serial port
 
 Nothing here decides a result on its own: every PASS comes from output the
@@ -139,7 +140,8 @@ def panic_lines(q):
 def suite_guest(args, outdir, uefi=False, tests=None):
     name = "uefi" if uefi else "guest"
     cmdline = "nordlys.test" + (f"={tests}" if tests else "")
-    q = Qemu(args.image, cmdline, uefi=uefi, log_path=os.path.join(outdir, f"serial-{name}.log"))
+    image = args.img if uefi else args.image
+    q = Qemu(image, cmdline, uefi=uefi, log_path=os.path.join(outdir, f"serial-{name}.log"))
     results = []
     metrics = {}
     try:
@@ -271,6 +273,8 @@ def suite_shell(args, outdir):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--iso", dest="image", default=os.path.join(ROOT, "build", "nordlys.iso"))
+    ap.add_argument("--img", default=os.path.join(ROOT, "build", "nordlys.img"),
+                    help="raw disk image for the UEFI suite")
     ap.add_argument("--suite", action="append", choices=["guest", "uefi", "shell"],
                     help="suites to run (default: all)")
     ap.add_argument("--tests", default=None, help="comma-separated guest tests (default: all)")
@@ -289,6 +293,7 @@ def main():
     report = {
         "image": os.path.relpath(args.image, ROOT),
         "image_bytes": os.path.getsize(args.image),
+        "img_bytes": os.path.getsize(args.img) if os.path.exists(args.img) else None,
         "qemu": subprocess.run(["qemu-system-x86_64", "--version"], capture_output=True, text=True).stdout.splitlines()[0],
         "config": {"machine": "q35", "cpus": 4, "memory": "4G", "accel": accel},
         "suites": {},
@@ -303,6 +308,8 @@ def main():
         elif s == "uefi":
             if not os.path.exists("/usr/share/OVMF/OVMF_CODE_4M.fd"):
                 res, met = [result("uefi/boot", False, "OVMF firmware not installed")], {}
+            elif not os.path.exists(args.img):
+                res, met = [result("uefi/boot", False, f"disk image not found: {args.img}")], {}
             else:
                 res, met = suite_guest(args, args.out, uefi=True, tests="t_file,t_mem")
         else:

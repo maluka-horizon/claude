@@ -9,3 +9,4 @@ Et repo for prosjekter laget sammen med Claude.
   - `strukturoppslag/`: skript og resultater bak det statiske strukturoppslaget (kapittel 2 og vedlegg A).
   - `underlag/`: delanalysene A, B og C med data og skript (vedlegg B).
   - `poengtabell/`: poengene som data, med skript som lager oversiktstabellen og kontrollerer forslagskortene.
+- `nordlys/`: Nordlys OS — selvstendig operativsystem for x86-64 med Unix-semantikk og planlagt Linux-/Windows-kompatibilitet (arbeid pågår, se `nordlys/README.md`).

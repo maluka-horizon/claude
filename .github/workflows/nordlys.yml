@@ -1,0 +1,93 @@
+# Builds Nordlys OS, boots it in QEMU and runs the automated test suite.
+# The bootable ISO/IMG and the test results are uploaded as artifacts.
+name: nordlys
+
+on:
+  push:
+    paths:
+      - "nordlys/**"
+      - ".github/workflows/nordlys.yml"
+  pull_request:
+    paths:
+      - "nordlys/**"
+      - ".github/workflows/nordlys.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nordlys-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    defaults:
+      run:
+        working-directory: nordlys
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install toolchain
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q --no-install-recommends \
+            clang lld llvm gcc gcc-multilib g++ make python3 curl ca-certificates bzip2 xz-utils \
+            dpkg-dev mingw-w64 qemu-system-x86 ovmf xorriso mtools
+          clang --version | head -1
+          qemu-system-x86_64 --version | head -1
+
+      - name: Enable KVM
+        run: |
+          if [ -e /dev/kvm ]; then
+            echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+            sudo udevadm control --reload-rules
+            sudo udevadm trigger --name-match=kvm
+          fi
+          ls -l /dev/kvm || echo "no KVM: QEMU uses TCG"
+
+      - name: Cache pinned dependencies
+        uses: actions/cache@v4
+        with:
+          path: nordlys/deps/cache
+          key: nordlys-deps-${{ hashFiles('nordlys/tools/fetch-deps.sh', 'nordlys/tools/fetch-thirdparty.sh') }}
+
+      - name: Fetch dependencies
+        run: make deps
+
+      - name: Build kernel, userland and images
+        run: make -j"$(nproc)" all
+
+      - name: Image sizes
+        run: |
+          ls -l build/nordlys.elf build/initrd.img build/nordlys.iso build/nordlys.img
+          echo "### Image sizes" >> "$GITHUB_STEP_SUMMARY"
+          ls -l build/nordlys.elf build/initrd.img build/nordlys.iso build/nordlys.img | awk '{print "- " $9 ": " $5 " bytes"}' >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Run QEMU test suite
+        run: make test
+
+      - name: Test summary
+        if: always()
+        run: |
+          if [ -f build/test-results/summary.md ]; then cat build/test-results/summary.md >> "$GITHUB_STEP_SUMMARY"; fi
+
+      - name: Upload bootable images
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: nordlys-images
+          path: |
+            nordlys/build/nordlys.iso
+            nordlys/build/nordlys.img
+          if-no-files-found: error
+
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: nordlys-test-results
+          path: nordlys/build/test-results/
+          if-no-files-found: warn

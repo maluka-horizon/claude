@@ -30,8 +30,8 @@ run: $(ISO)
 run-uefi: $(ISO)
 	$(ROOT)/tools/run-qemu.sh --uefi --iso $(ISO) $(QEMU_ARGS)
 
-test: $(ISO)
-	$(PYTHON) $(ROOT)/tests/run_tests.py --iso $(ISO) $(TEST_ARGS)
+test: $(ISO) $(IMG)
+	$(PYTHON) $(ROOT)/tests/run_tests.py --iso $(ISO) --img $(IMG) $(TEST_ARGS)
 
 clean:
 	rm -rf $(BUILD)
