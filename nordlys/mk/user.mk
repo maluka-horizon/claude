@@ -84,6 +84,25 @@ $(TESTS_OUT)/%32: $(ROOT)/tests/guest/%.c $(ROOT)/tests/guest/t.h $(NCC32)
 	@mkdir -p $(dir $@)
 	$(Q)$(NCC32) $(USER_CFLAGS) -o $@ $< -lpthread
 
+# a.out test programs: one freestanding i386 program in all four Linux a.out
+# formats (tools/mkaout.py), run by t_aout.sh.
+AOUT_KINDS := qmagic zmagic nmagic omagic
+AOUT_TESTS := $(patsubst %,$(TESTS_OUT)/aout/hello.%,$(AOUT_KINDS))
+AOUT_CFLAGS := --target=i386-linux-gnu -march=i386 -O2 -ffreestanding -fno-pic -fno-pie -fno-stack-protector \
+    -fno-builtin -fno-asynchronous-unwind-tables -fno-unwind-tables -Wall -Wextra $(REPRO)
+$(BUILD)/tests/aout/hello.o: $(ROOT)/tests/guest/aout/hello.c
+	@echo "  CC      $(patsubst $(ROOT)/%,%,$<)"
+	@mkdir -p $(dir $@)
+	$(Q)$(CC) $(AOUT_CFLAGS) -c $< -o $@
+$(BUILD)/tests/aout/hello-%.elf: $(BUILD)/tests/aout/hello.o $(ROOT)/tests/guest/aout/aout.ld
+	$(Q)$(LD) -m elf_i386 -static -nostdlib --build-id=none --defsym=BASE=$(if $(filter qmagic,$*),0x1020,0) \
+	    -T $(ROOT)/tests/guest/aout/aout.ld $< -o $@
+$(TESTS_OUT)/aout/hello.%: $(BUILD)/tests/aout/hello-%.elf $(ROOT)/tools/mkaout.py
+	@echo "  AOUT    $(patsubst $(BUILD)/%,%,$@)"
+	@mkdir -p $(dir $@)
+	$(Q)python3 -I $(ROOT)/tools/mkaout.py $* $< $@ && chmod 0755 $@
+GUEST_TESTS += $(AOUT_TESTS)
+
 guest-tests: $(GUEST_TESTS)
 userland: $(USER_OUT)/sbin/init $(USER_OUT)/bin/busybox
 

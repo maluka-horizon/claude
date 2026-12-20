@@ -27,7 +27,6 @@ namespace {
 constexpr u64 PTE_NOREF = PTE_SOFT1;     // device page: no struct Page refcount
 constexpr u64 PTE_PROTNONE = PTE_SOFT2;  // page kept but made inaccessible (PROT_NONE)
 constexpr u64 PTE_CACHE_BITS = PTE_PWT | PTE_PCD | PTE_PAT4K;
-constexpr u64 MMAP_MIN_ADDR = 0x10000;
 constexpr u64 STACK_GUARD_GAP = 256 * PAGE_SIZE;
 
 inline u64* table(u64 phys) { return phys_to_virt<u64>(phys); }
@@ -321,7 +320,9 @@ i64 AddressSpace::map(u64 addr, u64 len, u32 prot, u32 flags, File* file, u64 of
     if (flags & (MAP_FIXED | MAP_FIXED_NOREPLACE)) {
         if (addr & (PAGE_SIZE - 1)) return -err::EINVAL;
         if (addr + alen > user_limit || addr + alen < addr) return -err::ENOMEM;
-        if (addr < MMAP_MIN_ADDR) return -err::EPERM;
+        // Program images placed by the kernel's loaders may start low (a.out
+        // text lives at 0 or 0x1000); user mappings may not.
+        if (addr < MMAP_MIN_ADDR && kind != VmaKind::Image) return -err::EPERM;
         if (flags & MAP_FIXED_NOREPLACE) {
             if (!range_free(vmas, addr, addr + alen)) return -err::EEXIST;
         } else {

@@ -11,6 +11,9 @@ constexpr u32 PROT_NONE = 0, PROT_READ = 1, PROT_WRITE = 2, PROT_EXEC = 4;
 constexpr u32 MAP_SHARED = 0x01, MAP_PRIVATE = 0x02, MAP_FIXED = 0x10, MAP_ANONYMOUS = 0x20, MAP_32BIT = 0x40;
 constexpr u32 MAP_GROWSDOWN = 0x100, MAP_DENYWRITE = 0x800, MAP_EXECUTABLE = 0x1000, MAP_NORESERVE = 0x4000;
 constexpr u32 MAP_POPULATE = 0x8000, MAP_STACK = 0x20000, MAP_FIXED_NOREPLACE = 0x100000;
+// Lowest address a user mapping may use (vm.mmap_min_addr). Only a.out images,
+// whose text starts at 0 or 0x1000, are placed below it (by the kernel).
+constexpr u64 MMAP_MIN_ADDR = 0x10000;
 
 enum VmaFlags : u32 {
     VMA_READ = 1,

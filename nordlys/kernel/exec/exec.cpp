@@ -1,5 +1,6 @@
-// execve(): ELF64/ELF32 loading (static and dynamic via PT_INTERP), "#!"
-// scripts and hand-off of PE executables to the Win32 loader.
+// execve(): ELF64/ELF32 loading (static and dynamic via PT_INTERP), Linux/i386
+// a.out (aout.cpp), "#!" scripts and hand-off of PE executables to the Win32
+// loader.
 #include <kernel/cpu.h>
 #include <kernel/gdt.h>
 #include <kernel/interrupts.h>
@@ -12,12 +13,13 @@
 #include <kernel/vm.h>
 #include <nstd/format.h>
 
+#include "aout.h"
+
 extern "C" void* memset(void*, int, size_t);
 extern "C" void* memcpy(void*, const void*, size_t);
 extern "C" int memcmp(const void*, const void*, size_t);
 extern "C" size_t strlen(const char*);
 void random_fill(void* buf, usize n);
-i64 aout_probe(const u8* hdr, usize n);  // aout.cpp: >0 if an a.out image
 
 using namespace err;
 using nstd::RefPtr;
@@ -275,6 +277,9 @@ i64 load_elf(AddressSpace* mm, ElfImage& img, bool is_interp) {
         }
     }
     img.bias = bias;
+    // Like Linux, ELF segments may not cover the low pages that the
+    // MMAP_MIN_ADDR rule keeps unmapped (only a.out images are let in there).
+    if (lo + bias < MMAP_MIN_ADDR) return -EPERM;
     for (const Phdr& p : img.ph) {
         if (p.type != PT_LOAD || p.memsz == 0) continue;
         u64 start = bias + p.vaddr;
@@ -390,6 +395,57 @@ i64 setup_stack(AddressSpace* mm, bool is64, const ArgList& argv, const ArgList&
     kfree(buf);
     if (!ok) return -EFAULT;
     *auxv_out = nstd::move(aux);
+    res->sp = sp;
+    res->arg_start = arg_strings;
+    res->arg_end = arg_strings + argv.bytes();
+    res->env_start = env_strings;
+    res->env_end = env_strings + envp.bytes();
+    return 0;
+}
+
+// Initial stack of an a.out program (Linux create_aout_tables(), i386):
+// argc, argv, envp, argv[0..argc], NULL, envp[0..envc], NULL, strings. There
+// is no auxiliary vector.
+i64 setup_stack_aout(AddressSpace* mm, const ArgList& argv, const ArgList& envp, StackResult* res) {
+    u64 top = STACK_TOP32;
+    usize strings = argv.bytes() + envp.bytes();
+    usize words = 3 + argv.count() + 1 + envp.count() + 1;
+    usize total = nstd::align_up(strings + 8, (usize)16) + words * 4 + 16;
+    if (total > MAX_ARG_TOTAL + 65536) return -E2BIG;
+    usize stack_size = nstd::align_up(total + 128 * 1024, (usize)4096);
+    i64 r = mm->map(top - stack_size, stack_size, PROT_READ | PROT_WRITE,
+                    MAP_PRIVATE | MAP_ANONYMOUS | MAP_FIXED | MAP_GROWSDOWN, nullptr, 0, VmaKind::Stack);
+    if (r < 0) return r;
+    mm->stack_top = top;
+    u64 p = top - 8;
+    p -= envp.bytes();
+    u64 env_strings = p;
+    p -= argv.bytes();
+    u64 arg_strings = p;
+    u64 sp = ((p & ~3ull) - words * 4) & ~15ull;
+    usize block = top - sp;
+    u8* buf = static_cast<u8*>(kzalloc(block));
+    if (!buf) return -ENOMEM;
+    auto at = [&](u64 addr) { return buf + (addr - sp); };
+    if (envp.bytes()) memcpy(at(env_strings), envp.data.data(), envp.bytes());
+    if (argv.bytes()) memcpy(at(arg_strings), argv.data.data(), argv.bytes());
+    u64 w = sp;
+    auto put = [&](u64 v) {
+        u32 v32 = (u32)v;
+        memcpy(at(w), &v32, 4);
+        w += 4;
+    };
+    u64 argv_arr = sp + 12, envp_arr = argv_arr + (argv.count() + 1) * 4;
+    put(argv.count());
+    put(argv_arr);
+    put(envp_arr);
+    for (usize i = 0; i < argv.count(); i++) put(arg_strings + argv.offs[i]);
+    put(0);
+    for (usize i = 0; i < envp.count(); i++) put(env_strings + envp.offs[i]);
+    put(0);
+    bool ok = copy_to_user(reinterpret_cast<void*>(sp), buf, block);
+    kfree(buf);
+    if (!ok) return -EFAULT;
     res->sp = sp;
     res->arg_start = arg_strings;
     res->arg_end = arg_strings + argv.bytes();
@@ -516,11 +572,17 @@ i64 do_execve(TrapFrame* f, String path, ArgList& argv, ArgList& envp) {
     }
     ElfImage img;
     img.file = file;
+    AoutImage aimg;
+    bool aout = false;
     i64 r = parse_elf(img, hdr, (usize)hn);
-    if (r == -ENOEXEC && aout_probe(hdr, (usize)hn) > 0) return -ENOEXEC;  // a.out: see aout.cpp (M5)
+    if (r == -ENOEXEC && aout_parse(hdr, (usize)hn, file->inode->size, &aimg) == 0) {
+        aout = true;
+        img.is64 = false;
+        r = 0;
+    }
     if (r < 0) return r;
     ElfImage interp;
-    if (!img.interp.empty()) {
+    if (!aout && !img.interp.empty()) {
         RefPtr<File> ifile;
         r = open_exec(img.interp.view(), &ifile);
         if (r < 0) return r == -EACCES ? -EACCES : -ENOENT;
@@ -550,9 +612,14 @@ i64 do_execve(TrapFrame* f, String path, ArgList& argv, ArgList& envp) {
     }
     nstd::Vector<u64> auxv;
     StackResult sr{};
-    r = load_elf(mm.get(), img, false);
-    if (r >= 0 && !img.interp.empty()) r = load_elf(mm.get(), interp, true);
-    if (r >= 0) {
+    if (aout) {
+        r = aout_load(mm.get(), file.get(), aimg);
+        if (r >= 0) r = setup_stack_aout(mm.get(), argv, envp, &sr);
+    } else {
+        r = load_elf(mm.get(), img, false);
+        if (r >= 0 && !img.interp.empty()) r = load_elf(mm.get(), interp, true);
+    }
+    if (r >= 0 && !aout) {
         mm->brk_start = mm->brk_end = nstd::align_up(img.max_end, 4096ull);
         const Credentials& c = p->cred;
         Credentials nc = c;
@@ -663,7 +730,8 @@ i64 do_execve(TrapFrame* f, String path, ArgList& argv, ArgList& envp) {
     sched::prepare_thread_fpu(t);
     sig::fpu_reset_current();
     memset(f, 0, sizeof(*f));
-    f->rip = img.interp.empty() ? img.bias + img.entry : interp.bias + interp.entry;
+    if (aout) f->rip = aimg.entry;
+    else f->rip = img.interp.empty() ? img.bias + img.entry : interp.bias + interp.entry;
     f->rsp = sr.sp;
     f->cs = img.is64 ? arch::USER_CS64 : arch::USER_CS32;
     f->ss = arch::USER_DS;
