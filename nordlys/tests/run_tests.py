@@ -137,6 +137,15 @@ def panic_lines(q):
     return ""
 
 
+def show_tail(q, n=60):
+    """Prints the last serial lines (for CI logs, where artifacts may be out of reach)."""
+    lines = q.text().splitlines()[-n:]
+    print(f"    ---- last {len(lines)} serial lines ----", flush=True)
+    for line in lines:
+        print("    | " + line, flush=True)
+    print("    ----", flush=True)
+
+
 def suite_guest(args, outdir, uefi=False, tests=None):
     name = "uefi" if uefi else "guest"
     cmdline = "nordlys.test" + (f"={tests}" if tests else "")
@@ -148,6 +157,7 @@ def suite_guest(args, outdir, uefi=False, tests=None):
         boot = q.expect(r"NORDLYS-BOOT-OK|NORDLYS-PANIC", args.boot_timeout)
         if not boot or "PANIC" in boot.group(0):
             results.append(result(f"{name}/boot", False, "no NORDLYS-BOOT-OK", log=panic_lines(q)))
+            show_tail(q)
             return results, metrics
         metrics["boot_ok_s"] = round(q.marks[r"NORDLYS-BOOT-OK|NORDLYS-PANIC"], 2)
         results.append(result(f"{name}/boot", True, f"kernel up after {metrics['boot_ok_s']} s (wall clock, incl. firmware)"))
@@ -156,6 +166,7 @@ def suite_guest(args, outdir, uefi=False, tests=None):
             results.append(result(f"{name}/init", True, f"init ready after {metrics['init_ready_s']} s"))
         else:
             results.append(result(f"{name}/init", False, "init did not start", log=panic_lines(q)))
+            show_tail(q)
             return results, metrics
         seen = set()
         end = time.monotonic() + args.test_timeout
@@ -188,6 +199,10 @@ def suite_guest(args, outdir, uefi=False, tests=None):
         failures = re.findall(r"not ok: .*", text)
         if failures:
             metrics["failed_checks"] = failures[:50]
+            for f in failures[:30]:
+                print(f"    {f}", flush=True)
+        if any(r["status"] == "FAIL" for r in results) and not failures:
+            show_tail(q)
         if q.wait_exit(30) is None:
             results.append(result(f"{name}/poweroff", False, "machine did not power off"))
         else:
@@ -227,7 +242,8 @@ def suite_shell(args, outdir):
             results.append(result("shell/boot", False, "no NORDLYS-BOOT-OK", log=panic_lines(q)))
             return results, metrics
         if not q.expect(r"Nordlys init: system ready", 60):
-            results.append(result("shell/init", False, "init did not start"))
+            results.append(result("shell/init", False, "init did not start", log=panic_lines(q)))
+            show_tail(q)
             return results, metrics
         time.sleep(1.0)
         # Synchronise with the prompt using a unique marker.
