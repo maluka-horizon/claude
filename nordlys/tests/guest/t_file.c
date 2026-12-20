@@ -153,18 +153,26 @@ int main(void) {
     close(p[1]);
     CHECK(read(p[0], buf, 10) == 0);
     close(p[0]);
+    unlink("/tmp/t_fifo");  // left over if an earlier run was killed
     CHECK(mkfifo("/tmp/t_fifo", 0600) == 0);
-    pid_t pid = fork();
-    if (pid == 0) {
-        int w = open("/tmp/t_fifo", O_WRONLY);
-        write(w, "fifo", 4);
-        _exit(0);
+    // The writer may open, write and exit before the reader's open returns;
+    // repeat to give that race (once a lost wakeup) a chance to show up.
+    int fifo_ok = 0;
+    for (int i = 0; i < 200; i++) {
+        pid_t pid = fork();
+        if (pid == 0) {
+            int w = open("/tmp/t_fifo", O_WRONLY);
+            if (write(w, "fifo", 4) != 4) _exit(1);
+            _exit(0);
+        }
+        int r = open("/tmp/t_fifo", O_RDONLY);
+        memset(buf, 0, 8);
+        if (r >= 0 && read(r, buf, 4) == 4 && memcmp(buf, "fifo", 4) == 0) fifo_ok++;
+        close(r);
+        int stc;
+        waitpid(pid, &stc, 0);
     }
-    int r = open("/tmp/t_fifo", O_RDONLY);
-    CHECK(r >= 0 && read(r, buf, 4) == 4 && memcmp(buf, "fifo", 4) == 0);
-    close(r);
-    int stc;
-    waitpid(pid, &stc, 0);
+    CHECK_EQ(fifo_ok, 200);
     unlink("/tmp/t_fifo");
 
     return t_done("t_file");

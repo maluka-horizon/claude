@@ -18,6 +18,7 @@ struct Pipe {
     usize head = 0;  // read position
     usize count = 0;
     u32 readers = 0, writers = 0;
+    u32 r_counter = 0, w_counter = 0;  // FIFO opens so far (see fifo_open)
     u32 refs = 0;  // open File objects + FIFO inode binding
     Mutex lock;
     WaitQueue rd_wq, wr_wq;
@@ -226,12 +227,28 @@ i64 fifo_open(Inode* ino, u32 flags, File** out) {
             return -ENXIO;
         }
     }
+    // A blocking open waits for the other end. "Is there a writer now?" is
+    // not enough: the writer may open, write and close again before this
+    // reader looks, and would then never be seen. Like Linux, also accept any
+    // partner that opened after we started (the open counters changed).
+    u32 rc0, wc0;
+    {
+        MutexGuard g(p->lock);
+        rc0 = p->r_counter;
+        wc0 = p->w_counter;
+    }
     auto* f = new PipeFile(p, reader, writer);
+    {
+        MutexGuard g(p->lock);
+        if (reader) p->r_counter++;
+        if (writer) p->w_counter++;
+    }
     p->rd_wq.wake_all();
     p->wr_wq.wake_all();
     if (!(flags & O_NONBLOCK) && acc != O_RDWR) {
-        int r = acc == O_RDONLY ? wait_event(p->wr_wq, [&] { return p->writers > 0; })
-                                : wait_event(p->rd_wq, [&] { return p->readers > 0; });
+        int r = acc == O_RDONLY
+                    ? wait_event(p->wr_wq, [&] { return p->writers > 0 || __atomic_load_n(&p->w_counter, __ATOMIC_ACQUIRE) != wc0; })
+                    : wait_event(p->rd_wq, [&] { return p->readers > 0 || __atomic_load_n(&p->r_counter, __ATOMIC_ACQUIRE) != rc0; });
         if (r == WAIT_INTR) {
             nstd::unref_object(f);
             pipe_put(p);

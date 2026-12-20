@@ -201,7 +201,27 @@ def suite_guest(args, outdir, uefi=False, tests=None):
             metrics["failed_checks"] = failures[:50]
             for f in failures[:30]:
                 print(f"    {f}", flush=True)
-        if any(r["status"] == "FAIL" for r in results) and not failures:
+        # The output of each failed test (including the kernel thread dump the
+        # runner requests on a timeout), for CI logs without artifacts.
+        lines = text.splitlines()
+        shown = False
+        for r in results:
+            tname = r["name"].split("/", 1)[1]
+            if r["status"] != "FAIL" or not tname.startswith("t_"):
+                continue
+            start = next((i for i, l in enumerate(lines) if l.strip() == f"RUN {tname}"), None)
+            if start is None:
+                continue
+            stop = next((i for i in range(start + 1, len(lines)) if lines[i].startswith(f"TEST {tname} ")), len(lines))
+            seg = lines[start:stop + 1]
+            if len(seg) > 200:
+                seg = seg[:100] + [f"... ({len(seg) - 200} lines left out) ..."] + seg[-100:]
+            print(f"    ---- output of {tname} ----", flush=True)
+            for line in seg:
+                print("    | " + line, flush=True)
+            print("    ----", flush=True)
+            shown = True
+        if any(r["status"] == "FAIL" for r in results) and not failures and not shown:
             show_tail(q)
         if q.wait_exit(30) is None:
             results.append(result(f"{name}/poweroff", False, "machine did not power off"))
