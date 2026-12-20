@@ -124,7 +124,11 @@ struct Thread {
     u64 set_child_tid = 0;  // written once when the thread first runs
     u64 clear_child_tid = 0;
     u64 robust_list = 0;
-    u64 robust_len = 0;
+    u64 robust_len = 0;  // 24: x86-64 robust_list_head, 12: i386 layout
+
+    // Kernel buffer [kwin_lo, kwin_hi) that the i386 compat layer passes to
+    // x86-64 handlers as if it were user memory (see abi/linux/sys32.cpp).
+    u64 kwin_lo = 0, kwin_hi = 0;
 
     // Accounting
     u64 utime_ns = 0, stime_ns = 0;

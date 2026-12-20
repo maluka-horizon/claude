@@ -40,8 +40,16 @@ static int t_pass, t_fail;
         fflush(stdout);                    \
     } while (0)
 
+// The same sources are also built as i386 programs (t_*32) to exercise the
+// 32-bit Linux system call layer.
+#if defined(__i386__)
+#define T_SUFFIX "32"
+#else
+#define T_SUFFIX ""
+#endif
+
 static inline int t_done(const char* name) {
-    printf("  %s: %d checks passed, %d failed\n", name, t_pass, t_fail);
+    printf("  %s%s: %d checks passed, %d failed\n", name, T_SUFFIX, t_pass, t_fail);
     fflush(stdout);
     return t_fail ? 1 : 0;
 }

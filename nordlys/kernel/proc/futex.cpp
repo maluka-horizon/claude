@@ -232,17 +232,33 @@ i64 wake_op(u64 uaddr, i32 nwake, i32 nwake2, u64 uaddr2, u32 op, bool priv) {
 }
 
 // Robust futex list walking at thread exit (FUTEX_OWNER_DIED handling).
+// struct robust_list_head { void* list; long futex_offset; void* list_op_pending; }
+// is 24 bytes on x86-64 and 12 bytes (32-bit pointers) for i386 programs.
 void exit_robust_list(Thread* t) {
     u64 head = t->robust_list;
-    if (!head || t->robust_len != 24) return;
-    // struct robust_list_head { void* list; long futex_offset; void* list_op_pending; }
-    u64 h[3];
-    if (!copy_from_user(h, reinterpret_cast<void*>(head), sizeof(h))) return;
-    i64 off = (i64)h[1];
-    u64 entry = h[0];
+    bool compat = t->robust_len == 12;
+    if (!head || (t->robust_len != 24 && !compat)) return;
+    u64 list, pending;
+    i64 off;
+    if (compat) {
+        u32 h[3];
+        if (!copy_from_user(h, reinterpret_cast<void*>(head), sizeof(h))) return;
+        list = h[0];
+        off = (i32)h[1];
+        pending = h[2];
+    } else {
+        u64 h[3];
+        if (!copy_from_user(h, reinterpret_cast<void*>(head), sizeof(h))) return;
+        list = h[0];
+        off = (i64)h[1];
+        pending = h[2];
+    }
     u32 tid = t->tid;
     auto handle = [&](u64 e) {
-        u64 fa = e + (u64)off;
+        // Bit 0 of an entry marks a PI futex; the address arithmetic wraps at 4 GiB for i386.
+        e &= ~1ull;
+        u64 fa = compat ? (u64)(u32)((u32)e + (u32)off) : e + (u64)off;
+        if (fa & 3) return;
         for (int tries = 0; tries < 8; tries++) {
             u32 v;
             if (read_u32(fa, &v) < 0) return;
@@ -255,13 +271,22 @@ void exit_robust_list(Thread* t) {
             return;
         }
     };
+    u64 entry = list & ~1ull;
     for (int n = 0; entry && entry != head && n < 2048; n++) {
-        u64 next;
-        if (!copy_from_user(&next, reinterpret_cast<void*>(entry), 8)) break;
-        handle(entry);
-        entry = next;
+        u64 next = 0;
+        bool ok;
+        if (compat) {
+            u32 n32;
+            ok = copy_from_user(&n32, reinterpret_cast<void*>(entry), 4);
+            next = n32;
+        } else {
+            ok = copy_from_user(&next, reinterpret_cast<void*>(entry), 8);
+        }
+        if (entry != (pending & ~1ull)) handle(entry);
+        if (!ok) break;
+        entry = next & ~1ull;
     }
-    if (h[2]) handle(h[2]);
+    if (pending) handle(pending);
 }
 
 }  // namespace futex

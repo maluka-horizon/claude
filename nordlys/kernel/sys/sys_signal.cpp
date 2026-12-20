@@ -15,6 +15,42 @@ using sig::KSigAction;
 namespace sys {
 void set(u32 nr, Fn f);
 
+// rt_sigtimedwait() core shared with the i386 layer: waits for a signal in
+// `set`; `timeout_ns` nullptr = no timeout, 0 = poll. Returns the signal
+// number, -EAGAIN on timeout or -EINTR when another signal arrived.
+i64 do_sigtimedwait(u64 set, const u64* timeout_ns, SigInfo* info) {
+    set &= ~sig::UNBLOCKABLE;
+    u64 deadline = 0;
+    bool poll = false;
+    if (timeout_ns) {
+        if (*timeout_ns == 0) poll = true;
+        else deadline = time::monotonic_ns() + *timeout_ns;
+    }
+    int s = sig::dequeue_from(set, info);
+    if (!s && !poll) {
+        Thread* t = current_thread();
+        Process* p = t->process;
+        // Temporarily unblock the awaited signals so that they wake us.
+        bool irq = p->lock.lock();
+        // real_blocked keeps them "blocked" for the generation-time ignore
+        // check (an ignored signal that is waited for must still queue).
+        u64 saved = t->sigmask;
+        t->real_blocked = saved | set;
+        t->sigmask &= ~set;
+        p->lock.unlock(irq);
+        WaitQueue wq;
+        int r = wait_event(wq, [] { return false; }, true, deadline);
+        irq = p->lock.lock();
+        t->sigmask = saved;
+        t->real_blocked = 0;
+        p->lock.unlock(irq);
+        s = sig::dequeue_from(set, info);
+        if (!s) return r == WAIT_TIMEOUT ? -EAGAIN : -EINTR;
+    }
+    if (!s) return -EAGAIN;
+    return s;
+}
+
 namespace {
 
 struct KTimespec {
@@ -98,40 +134,14 @@ i64 sys_rt_sigtimedwait(const u64* uset, u8* uinfo, const KTimespec* uts, usize 
     if (sz != 8) return -EINVAL;
     u64 set;
     if (!copy_from_user(&set, uset, 8)) return -EFAULT;
-    set &= ~sig::UNBLOCKABLE;
-    u64 deadline = 0;
-    bool poll = false;
+    u64 ns = 0;
     if (uts) {
-        u64 ns;
         i64 r = timespec_to_ns(uts, &ns);
         if (r < 0) return r;
-        if (ns == 0) poll = true;
-        else deadline = time::monotonic_ns() + ns;
     }
     SigInfo info;
-    int s = sig::dequeue_from(set, &info);
-    if (!s && !poll) {
-        Thread* t = current_thread();
-        Process* p = t->process;
-        // Temporarily unblock the awaited signals so that they wake us.
-        bool irq = p->lock.lock();
-        // real_blocked keeps them "blocked" for the generation-time ignore
-        // check (an ignored signal that is waited for must still queue).
-        u64 saved = t->sigmask;
-        t->real_blocked = saved | set;
-        t->sigmask &= ~set;
-        p->lock.unlock(irq);
-        WaitQueue wq;
-        int r = wait_event(wq, [] { return false; }, true, deadline);
-        irq = p->lock.lock();
-        t->sigmask = saved;
-        t->real_blocked = 0;
-        p->lock.unlock(irq);
-        s = sig::dequeue_from(set, &info);
-        if (!s) return r == WAIT_TIMEOUT ? -EAGAIN : -EINTR;
-    }
-    if (!s) return -EAGAIN;
-    if (uinfo) {
+    i64 s = do_sigtimedwait(set, uts ? &ns : nullptr, &info);
+    if (s > 0 && uinfo) {
         u8 buf[128];
         sig::siginfo_to_user64(info, buf);
         if (!copy_to_user(uinfo, buf, sizeof(buf))) return -EFAULT;

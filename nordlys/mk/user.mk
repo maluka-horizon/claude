@@ -62,12 +62,27 @@ $(USER_OUT)/sbin/init: $(ROOT)/userland/init/init.c $(NCC)
 
 # ---- guest tests (run inside Nordlys by /system/tests/runner) ---------------------------
 GUEST_TEST_SRCS := $(wildcard $(ROOT)/tests/guest/t_*.c)
-GUEST_TESTS := $(patsubst $(ROOT)/tests/guest/%.c,$(TESTS_OUT)/%,$(GUEST_TEST_SRCS)) $(TESTS_OUT)/runner
+GUEST_TEST_SCRIPTS := $(wildcard $(ROOT)/tests/guest/t_*.sh)
+GUEST_TESTS := $(patsubst $(ROOT)/tests/guest/%.c,$(TESTS_OUT)/%,$(GUEST_TEST_SRCS)) \
+    $(patsubst $(ROOT)/tests/guest/%.c,$(TESTS_OUT)/%32,$(GUEST_TEST_SRCS)) \
+    $(patsubst $(ROOT)/tests/guest/%.sh,$(TESTS_OUT)/%,$(GUEST_TEST_SCRIPTS)) $(TESTS_OUT)/runner
+
+# Shell-script tests are installed without the .sh suffix.
+$(TESTS_OUT)/%: $(ROOT)/tests/guest/%.sh
+	@echo "  INSTALL $(patsubst $(ROOT)/%,%,$<)"
+	@mkdir -p $(dir $@)
+	$(Q)install -m 0755 $< $@
 
 $(TESTS_OUT)/%: $(ROOT)/tests/guest/%.c $(ROOT)/tests/guest/t.h $(NCC)
 	@echo "  NCC     $(patsubst $(ROOT)/%,%,$<)"
 	@mkdir -p $(dir $@)
 	$(Q)$(NCC) $(USER_CFLAGS) -o $@ $< -lpthread
+
+# The same tests as i386 programs (int 0x80 system call layer).
+$(TESTS_OUT)/%32: $(ROOT)/tests/guest/%.c $(ROOT)/tests/guest/t.h $(NCC32)
+	@echo "  NCC32   $(patsubst $(ROOT)/%,%,$<)"
+	@mkdir -p $(dir $@)
+	$(Q)$(NCC32) $(USER_CFLAGS) -o $@ $< -lpthread
 
 guest-tests: $(GUEST_TESTS)
 userland: $(USER_OUT)/sbin/init $(USER_OUT)/bin/busybox

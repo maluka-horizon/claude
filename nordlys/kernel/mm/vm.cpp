@@ -168,7 +168,15 @@ nstd::RefPtr<AddressSpace> AddressSpace::create() {
 }
 
 AddressSpace::~AddressSpace() {
-    KASSERT(cpu_mask == 0);
+    // A sibling thread that has already left exit_thread() (or was reaped by
+    // execve's de_thread) may still be switching away on another CPU with this
+    // address space loaded; it clears its bit in switch_to() without needing
+    // any lock held here. Wait for that before tearing the page tables down.
+    KASSERT(!(__atomic_load_n(&cpu_mask, __ATOMIC_ACQUIRE) & (1ull << this_cpu()->id)));
+    for (u64 spins = 0; __atomic_load_n(&cpu_mask, __ATOMIC_ACQUIRE); spins++) {
+        if (spins == (1ull << 31)) panic("address space %p still active on CPUs %llx", this, (unsigned long long)cpu_mask);
+        arch::pause();
+    }
     clear_all();
     if (pml4) paging::destroy_address_space(pml4);
 }
@@ -742,7 +750,13 @@ bool handle_page_fault(TrapFrame* f, u64 addr) {
 
 // ---- user memory access ----------------------------------------------------------
 
-bool user_range_ok(u64 addr, u64 len) { return addr + len >= addr && addr + len <= USER_TOP; }
+bool user_range_ok(u64 addr, u64 len) {
+    if (addr + len < addr) return false;
+    if (addr + len <= USER_TOP) return true;
+    // The i386 compat layer may hand a kernel bounce buffer to an x86-64 handler.
+    Thread* t = g_percpu_ready ? current_thread() : nullptr;
+    return t && t->kwin_hi && addr >= t->kwin_lo && addr + len <= t->kwin_hi;
+}
 
 bool copy_from_user(void* dst, const void* usrc, usize n) {
     if (!n) return true;

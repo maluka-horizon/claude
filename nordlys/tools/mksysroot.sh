@@ -7,7 +7,12 @@ rm -rf "$OUT"
 mkdir -p "$OUT"
 # Static skeleton (configuration files, scripts, desktop assets).
 cp -a "$ROOT/rootfs/." "$OUT/"
-mkdir -p "$OUT"/{bin,sbin,lib,lib64,usr/bin,usr/lib,etc,tmp,dev,proc,sys,root,home/bruker,var/log,run,mnt}
+mkdir -p "$OUT"/{bin,sbin,usr/bin,usr/lib,usr/lib64,etc,tmp,dev,proc,sys,root,home/bruker,var/log,run,mnt}
+# Merged /usr for libraries, as on current Linux distributions: the program
+# interpreters /lib64/ld-linux-x86-64.so.2 and /lib/ld-linux.so.2 resolve
+# into /usr.
+ln -sfn usr/lib "$OUT/lib"
+ln -sfn usr/lib64 "$OUT/lib64"
 # Native userland binaries.
 if [ -d "$BUILD/user/out" ]; then
     cp -a "$BUILD/user/out/." "$OUT/"

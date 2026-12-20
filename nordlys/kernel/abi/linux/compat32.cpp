@@ -1,7 +1,7 @@
 // i386 Linux ABI: int 0x80 system call entry and TLS descriptors
 // (set_thread_area). The 32-bit system call table is filled in by
-// register_compat32(); calls without an entry return -ENOSYS and are
-// logged once.
+// register_compat32() and register_sys32() (sys32.cpp); calls without an
+// entry return -ENOSYS and are logged once.
 #include <kernel/arch.h>
 #include <kernel/gdt.h>
 #include <kernel/lifecycle.h>
@@ -125,13 +125,15 @@ i64 set_thread_area_for(Thread* t, u64 udesc) {
 
 namespace sys {
 void set(u32 nr, Fn f);
+void register_sys32();
 
 void set32(u32 nr, Fn f) {
     if (nr < NSYSCALLS32) g_table32[nr] = f;
 }
 
-// Fills the i386 table (see abi/linux/sys32.cpp once the full layer exists).
+// Fills the i386 table: entry, exit and TLS calls here, the rest in sys32.cpp.
 void register_compat32() {
+    register_sys32();
     set32(1, &Wrap<c_exit>::call);
     set32(119, &Wrap<c_sigreturn>::call);
     set32(173, &Wrap<c_rt_sigreturn>::call);

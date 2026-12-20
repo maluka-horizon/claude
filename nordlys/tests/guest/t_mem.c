@@ -119,11 +119,18 @@ int main(void) {
     errno = 0;
     CHECK(mmap(NULL, 0, PROT_READ, MAP_PRIVATE | MAP_ANONYMOUS, -1, 0) == MAP_FAILED && errno == EINVAL);
     CHECK(munmap((void*)0x1001, 4096) == -1 && errno == EINVAL);
+#if defined(__x86_64__)
     // Kernel memory is not accessible.
     CHECK_EQ(probe((volatile char*)0xffffffff80000000ull, 0), SIGSEGV);
     CHECK_EQ(probe((volatile char*)0, 0), SIGSEGV);
     // System calls report EFAULT instead of crashing on bad pointers.
     CHECK(write(1, (void*)0xffff800000000000ull, 10) == -1 && errno == EFAULT);
+#else
+    // i386: the top page of the 4 GiB address space is never mapped.
+    CHECK_EQ(probe((volatile char*)0xfffff000u, 0), SIGSEGV);
+    CHECK_EQ(probe((volatile char*)0, 0), SIGSEGV);
+    CHECK(write(1, (void*)0xfffff000u, 10) == -1 && errno == EFAULT);
+#endif
     int pp[2];
     CHECK(pipe(pp) == 0);
     CHECK(write(pp[1], "data", 4) == 4);

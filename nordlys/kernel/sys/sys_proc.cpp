@@ -25,6 +25,31 @@ Utsname g_uts;
 namespace sys {
 void set(u32 nr, Fn f);
 
+// execveat(2); `compat` selects 32-bit argv/envp pointer arrays (i386 programs).
+i64 execveat_common(int dirfd, const char* upath, u64 argv, u64 envp, u32 flags, bool compat) {
+    if (flags & ~(AT_EMPTY_PATH | AT_SYMLINK_NOFOLLOW)) return -EINVAL;
+    String path;
+    i64 r = get_path(upath, &path, flags & AT_EMPTY_PATH);
+    if (r < 0) return r;
+    if (!path.empty() && path[0] == '/') return exec::execve_path(frame(), nstd::move(path), argv, envp, compat);
+    Path base;
+    r = dirfd_base(dirfd, &base);
+    if (r < 0) return r;
+    if (!base.valid()) {
+        if (path.empty()) return -ENOENT;
+        return exec::execve_path(frame(), nstd::move(path), argv, envp, compat);
+    }
+    Process* p = current_process();
+    String abs;
+    r = vfs::path_of(base, p->fs->root, &abs);
+    if (r < 0) return r;
+    if (!path.empty()) {
+        if (abs.size() > 1) abs.append('/');
+        abs.append(path.view());
+    }
+    return exec::execve_path(frame(), nstd::move(abs), argv, envp, compat);
+}
+
 namespace {
 
 // ---- clone / exec / exit / wait ----------------------------------------------------------
@@ -65,27 +90,7 @@ i64 sys_vfork() { return sys_clone(CLONE_VM | CLONE_VFORK | 17, 0, 0, 0, 0); }
 i64 sys_execve(const char* path, u64 argv, u64 envp) { return exec::execve(frame(), path, argv, envp, false); }
 
 i64 sys_execveat(int dirfd, const char* upath, u64 argv, u64 envp, u32 flags) {
-    if (flags & ~(AT_EMPTY_PATH | AT_SYMLINK_NOFOLLOW)) return -EINVAL;
-    String path;
-    i64 r = get_path(upath, &path, flags & AT_EMPTY_PATH);
-    if (r < 0) return r;
-    if (!path.empty() && path[0] == '/') return exec::execve_path(frame(), nstd::move(path), argv, envp, false);
-    Path base;
-    r = dirfd_base(dirfd, &base);
-    if (r < 0) return r;
-    if (!base.valid()) {
-        if (path.empty()) return -ENOENT;
-        return exec::execve_path(frame(), nstd::move(path), argv, envp, false);
-    }
-    Process* p = current_process();
-    String abs;
-    r = vfs::path_of(base, p->fs->root, &abs);
-    if (r < 0) return r;
-    if (!path.empty()) {
-        if (abs.size() > 1) abs.append('/');
-        abs.append(path.view());
-    }
-    return exec::execve_path(frame(), nstd::move(abs), argv, envp, false);
+    return execveat_common(dirfd, upath, argv, envp, flags, false);
 }
 
 i64 sys_exit(int code) { proc::exit_thread(code); }

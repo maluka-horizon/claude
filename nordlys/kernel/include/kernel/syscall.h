@@ -9,6 +9,10 @@
 #include <kernel/vm.h>
 #include <nstd/utility.h>
 
+namespace sig {
+struct SigInfo;
+}
+
 namespace sys {
 
 struct Args {
@@ -47,6 +51,12 @@ i64 get_path(const char* upath, nstd::String* out, bool allow_empty = false);
 // Base directory for *at() calls (invalid Path = current directory).
 i64 dirfd_base(int dirfd, Path* out);
 u32 nofile_limit();
+
+// The x86-64 handler for `nr` (nullptr if none); used by the i386 layer.
+Fn table64(u32 nr);
+// Shared with the i386 layer (compat = 32-bit argv/envp arrays, i386 siginfo).
+i64 execveat_common(int dirfd, const char* upath, u64 argv, u64 envp, u32 flags, bool compat);
+i64 do_sigtimedwait(u64 set, const u64* timeout_ns, sig::SigInfo* info);
 
 void init_tables();
 }  // namespace sys

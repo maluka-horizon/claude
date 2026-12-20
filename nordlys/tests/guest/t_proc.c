@@ -34,7 +34,12 @@ int main(int argc, char** argv) {
     CHECK(getppid() >= 1);
     struct utsname u;
     CHECK(uname(&u) == 0);
+#if defined(__x86_64__)
     CHECK(strcmp(u.sysname, "Nordlys") == 0);
+#else
+    // 32-bit programs always run with the Linux i386 personality (int 0x80).
+    CHECK(strcmp(u.sysname, "Linux") == 0);
+#endif
     CHECK(strcmp(u.machine, "x86_64") == 0);
 
     SECTION("fork/wait exit status");

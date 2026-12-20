@@ -16,6 +16,8 @@ void set(u32 nr, Fn f) {
     if (nr < NSYSCALLS) g_table[nr] = f;
 }
 
+Fn table64(u32 nr) { return nr < NSYSCALLS ? g_table[nr] : nullptr; }
+
 void register_fs();
 void register_mm();
 void register_proc();
