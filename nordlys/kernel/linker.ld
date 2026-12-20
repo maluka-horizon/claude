@@ -39,6 +39,11 @@ SECTIONS
         KEEP(*(.init_array))
         __init_array_end = .;
     } :rodata
+    .ex_table : {
+        __ex_table_start = .;
+        KEEP(*(.ex_table))
+        __ex_table_end = .;
+    } :rodata
     .ksymtab : {
         __ksymtab_start = .;
         KEEP(*(.ksymtab))

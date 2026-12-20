@@ -1,9 +1,9 @@
 #pragma once
 #include <kernel/sched.h>
+#include <kernel/vfs.h>
 #include <nstd/containers.h>
 #include <nstd/types.h>
 
-struct Inode;
 struct TrapFrame;
 
 // Protection / mapping flags (Linux-compatible values).
@@ -27,8 +27,8 @@ struct Vma {
     u64 start = 0, end = 0;
     u32 flags = 0;
     VmaKind kind = VmaKind::Normal;
-    Inode* file = nullptr;  // holds a reference
-    u64 offset = 0;         // file offset of `start`
+    nstd::RefPtr<File> file;  // null for anonymous memory
+    u64 offset = 0;           // file offset of `start`
 };
 
 class AddressSpace : public nstd::RefCounted {
@@ -39,7 +39,7 @@ public:
     // Duplicates for fork() with copy-on-write sharing of private pages.
     nstd::RefPtr<AddressSpace> fork();
     // Returns the mapped address or a negative errno.
-    i64 map(u64 addr, u64 len, u32 prot, u32 flags, Inode* file, u64 offset, VmaKind kind = VmaKind::Normal);
+    i64 map(u64 addr, u64 len, u32 prot, u32 flags, File* file, u64 offset, VmaKind kind = VmaKind::Normal);
     i64 unmap(u64 addr, u64 len);
     i64 protect(u64 addr, u64 len, u32 prot);
     i64 remap(u64 old_addr, u64 old_len, u64 new_len, u32 flags, u64 new_addr);

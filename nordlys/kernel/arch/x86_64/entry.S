@@ -161,10 +161,17 @@ syscall_entry:
     sti
     call syscall_dispatch
     cli
+    movq %rsp, %rdi
+    call user_return_prepare
 .global syscall_return
 syscall_return:
     // Use SYSRET only for an unmodified-looking 64-bit user frame with a
     // canonical lower-half RIP and no single-stepping; otherwise IRET.
+    // A frame rewritten by signal delivery, sigreturn or execve carries a
+    // vector other than 0x100 and always returns through IRET (all
+    // registers, including rcx and r11, are restored exactly).
+    cmpq $0x100, 120(%rsp)
+    jne .Lsys_iret
     cmpq $0x2b, 144(%rsp)
     jne .Lsys_iret
     movq 136(%rsp), %rcx
@@ -225,6 +232,15 @@ kthread_trampoline:
 user_thread_trampoline:
     call sched_finish_switch_new
     movq %rsp, %rdi
+    call user_thread_entry
+    jmp isr_return
+
+// void enter_user_mode(TrapFrame* f): leaves the kernel through `f`, which
+// must lie at the top of the current kernel stack (used by init).
+.global enter_user_mode
+enter_user_mode:
+    cli
+    movq %rdi, %rsp
     call user_return_prepare
     jmp isr_return
 

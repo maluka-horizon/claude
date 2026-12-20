@@ -49,6 +49,9 @@ u64 reserved_page_count();
 void reclaim_bootloader_memory();
 // Adds an arbitrary physical range (e.g. freed boot module) to the allocator.
 void release_range(u64 base, u64 len);
+// Turns a reserved page (boot module data) into an ordinary page with
+// refcount 1, so that it is freed normally once its last user drops it.
+bool adopt_reserved_page(u64 phys);
 }  // namespace pmm
 
 // Kernel heap.

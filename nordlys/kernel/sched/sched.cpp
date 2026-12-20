@@ -26,6 +26,7 @@
 
 extern "C" void switch_context(u64* save_rsp, u64 new_rsp);
 extern "C" void kthread_trampoline();
+extern "C" void user_thread_trampoline();
 extern "C" void* memset(void*, int, size_t);
 extern "C" size_t strlcpy(char*, const char*, size_t);
 
@@ -274,6 +275,32 @@ void setup_kernel_frame(Thread* t, i64 (*fn)(void*), void* arg) {
     t->saved_rsp = reinterpret_cast<u64>(&sp[-7]);
 }
 
+// Load average (Linux fixed point: 11 fractional bits), sampled every 5 s.
+constexpr u64 FSHIFT = 11, FIXED_1 = 1 << FSHIFT;
+constexpr u64 EXP_1 = 1884, EXP_5 = 2014, EXP_15 = 2037;
+u64 g_loadavg[3];
+Timer g_loadavg_timer;
+
+u64 calc_load(u64 load, u64 exp, u64 active) {
+    u64 newload = load * exp + active * (FIXED_1 - exp);
+    if (active >= load) newload += FIXED_1 - 1;
+    return newload / FIXED_1;
+}
+
+void loadavg_sample(Timer* tm) {
+    u64 active = __atomic_load_n(&g_runnable, __ATOMIC_RELAXED);
+    for (u32 i = 0; i < g_cpu_count; i++) {
+        Thread* cur = g_cpus[i].current;
+        if (cur && !cur->is_idle && cur != g_reaper) active++;
+    }
+    // This timer callback itself runs on a CPU that is otherwise idle.
+    active *= FIXED_1;
+    g_loadavg[0] = calc_load(g_loadavg[0], EXP_1, active);
+    g_loadavg[1] = calc_load(g_loadavg[1], EXP_5, active);
+    g_loadavg[2] = calc_load(g_loadavg[2], EXP_15, active);
+    timers::arm(tm, time::monotonic_ns() + 5'000'000'000ull);
+}
+
 i64 idle_entry(void*) { idle_loop(); }
 
 [[noreturn]] void enter_idle(Cpu* c) {
@@ -321,7 +348,37 @@ u64 context_switches() { return __atomic_load_n(&g_switches, __ATOMIC_RELAXED); 
 
 void init() {}
 
-void start_reaper() { g_reaper = create_kernel_thread("reaper", reaper_main, nullptr, 2); }
+void start_reaper() {
+    g_reaper = create_kernel_thread("reaper", reaper_main, nullptr, 2);
+    g_loadavg_timer.fn = loadavg_sample;
+    bool irq = arch::irq_save();
+    timers::arm(&g_loadavg_timer, time::monotonic_ns() + 5'000'000'000ull);
+    arch::irq_restore(irq);
+}
+
+void setup_user_thread(Thread* t) {
+    // The TrapFrame sits at the top of the kernel stack; below it the
+    // switch_context() frame returns into user_thread_trampoline.
+    u64* sp = reinterpret_cast<u64*>(t->kstack_top - sizeof(TrapFrame));
+    sp[-1] = reinterpret_cast<u64>(user_thread_trampoline);
+    for (int i = 2; i <= 7; i++) sp[-i] = 0;
+    t->saved_rsp = reinterpret_cast<u64>(&sp[-7]);
+    t->user_frame = reinterpret_cast<TrapFrame*>(t->kstack_top - sizeof(TrapFrame));
+}
+
+void setup_process_kernel_entry(Thread* t, i64 (*fn)(void*), void* arg) {
+    setup_kernel_frame(t, fn, arg);
+    t->user_frame = reinterpret_cast<TrapFrame*>(t->kstack_top - sizeof(TrapFrame));
+}
+
+void copy_current_fpu(Thread* dst) {
+    prepare_thread_fpu(dst);
+    Thread* cur = current_thread();
+    if (cur->kernel_thread || !cur->fpu) return;
+    bool irq = arch::irq_save();
+    fpu_save(dst->fpu);
+    arch::irq_restore(irq);
+}
 
 [[noreturn]] void enter_bsp() { enter_idle(this_cpu()); }
 [[noreturn]] void enter_ap() { enter_idle(this_cpu()); }
@@ -367,6 +424,12 @@ void make_runnable(Thread* t) {
 void wake(Thread* t) {
     bool irq = g_rq_lock.lock();
     wake_locked(t);
+    g_rq_lock.unlock(irq);
+}
+
+void wake_interruptible(Thread* t) {
+    bool irq = g_rq_lock.lock();
+    if (t->interruptible) wake_locked(t);
     g_rq_lock.unlock(irq);
 }
 
@@ -506,6 +569,7 @@ void WaitQueue::remove(Waiter* w) {
 
 void WaitQueue::wake_one() {
     SpinlockGuard g(lock);
+    gen++;
     if (Waiter* w = waiters.pop_front()) {
         w->woken = true;
         sched::wake(w->thread);
@@ -514,6 +578,7 @@ void WaitQueue::wake_one() {
 
 void WaitQueue::wake_all() {
     SpinlockGuard g(lock);
+    gen++;
     while (Waiter* w = waiters.pop_front()) {
         w->woken = true;
         sched::wake(w->thread);
@@ -607,3 +672,5 @@ void Mutex::unlock() {
 }
 
 bool Mutex::held_by_current() const { return owner_ == current_thread(); }
+
+u64 sched_loadavg_fixed(int which) { return sched::g_loadavg[which]; }

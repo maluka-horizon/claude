@@ -37,7 +37,7 @@ void set_default_rlimits(Process* p) {
 void init() {
     g_pid_bitmap = static_cast<u64*>(kzalloc(PID_MAX / 8));
     KASSERT(g_pid_bitmap);
-    g_pid_bitmap[0] = 1;  // pid 0 = kernel
+    g_pid_bitmap[0] = 3;  // pid 0 = kernel, pid 1 = reserved for init
     g_pid_map = new nstd::HashMap<i32, Process*>();
     g_kernel = new Process();
     g_kernel->pid = 0;
@@ -84,10 +84,10 @@ Process* find(i32 pid) {
     return r;
 }
 
-Process* create(Process* parent) {
+Process* create(Process* parent, i32 forced_pid) {
     Process* p = new Process();
     if (!p) return nullptr;
-    i32 pid = alloc_pid();
+    i32 pid = forced_pid ? forced_pid : alloc_pid();
     if (pid < 0) {
         delete p;
         return nullptr;
@@ -153,10 +153,3 @@ u32 count() { return __atomic_load_n(&g_count, __ATOMIC_RELAXED); }
 
 }  // namespace proc
 
-bool current_signal_pending() {
-    Thread* t = current_thread();
-    if (t->kernel_thread) return false;
-    u64 pend = __atomic_load_n(&t->sigpending, __ATOMIC_RELAXED) |
-               __atomic_load_n(&t->process->shared_sigpending, __ATOMIC_RELAXED);
-    return (pend & ~t->sigmask) != 0;
-}

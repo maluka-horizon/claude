@@ -256,6 +256,11 @@ public:
         return *this;
     }
 
+    String& operator=(const char* c) {
+        assign(StringView(c));
+        return *this;
+    }
+
     bool reserve(usize n) {
         if (n + 1 <= cap_) return true;
         usize nc = cap_ ? cap_ * 2 : 16;
@@ -349,6 +354,7 @@ template <class K> struct Hash {
 };
 template <> struct Hash<String> {
     u64 operator()(const String& k) const { return hash_bytes(k.c_str(), k.size()); }
+    u64 operator()(const StringView& k) const { return hash_bytes(k.data(), k.size()); }
 };
 template <> struct Hash<StringView> {
     u64 operator()(const StringView& k) const { return hash_bytes(k.data(), k.size()); }
@@ -579,6 +585,14 @@ private:
 class RefCounted {
 public:
     void ref() const { __atomic_add_fetch(&refs_, 1, __ATOMIC_RELAXED); }
+    // Takes a reference only if the object is still alive (refs > 0).
+    bool try_ref() const {
+        u32 r = __atomic_load_n(&refs_, __ATOMIC_RELAXED);
+        while (r) {
+            if (__atomic_compare_exchange_n(&refs_, &r, r + 1, true, __ATOMIC_ACQUIRE, __ATOMIC_RELAXED)) return true;
+        }
+        return false;
+    }
     bool unref_no_delete() const { return __atomic_sub_fetch(&refs_, 1, __ATOMIC_ACQ_REL) == 0; }
     u32 refcount() const { return __atomic_load_n(&refs_, __ATOMIC_RELAXED); }
 

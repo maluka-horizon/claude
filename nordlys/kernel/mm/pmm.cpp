@@ -192,6 +192,18 @@ void release_range(u64 base, u64 len) {
     g_lock.unlock(irq);
 }
 
+bool adopt_reserved_page(u64 phys) {
+    Page* p = page_of(phys);
+    if (!p || !(p->flags & PG_RESERVED)) return false;
+    bool irq = g_lock.lock();
+    p->flags = 0;
+    p->refcount = 1;
+    p->order = 0;
+    g_reserved--;
+    g_lock.unlock(irq);
+    return true;
+}
+
 u64 alloc_pages(u32 order, bool zero) {
     if (order > PMM_MAX_ORDER) return 0;
     bool irq = g_lock.lock();

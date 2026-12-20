@@ -11,6 +11,7 @@ extern "C" char isr_stubs_begin[];
 // Provided by the process/memory subsystems.
 bool handle_page_fault(TrapFrame* f, u64 addr);
 void handle_user_exception(TrapFrame* f);
+extern "C" void syscall_dispatch_int80(TrapFrame* f);
 
 namespace irq {
 
@@ -120,6 +121,12 @@ extern "C" void interrupt_dispatch(TrapFrame* f) {
         kprintf("\nexception %llu (%s) in kernel mode on cpu %u\n", vec, g_exc_names[vec], cpu_id());
         dump_frame(f);
         panic("unhandled kernel exception %s at %p", g_exc_names[vec], (void*)f->rip);
+    } else if (vec == VEC_INT80) {
+        // Software interrupt (i386 system call gate): no EOI.
+        if (f->from_user()) {
+            arch::sti();
+            syscall_dispatch_int80(f);
+        }
     } else {
         IrqHandler h = __atomic_load_n(&irq::g_handlers[vec], __ATOMIC_ACQUIRE);
         if (h) h(f, irq::g_ctx[vec]);

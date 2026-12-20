@@ -53,6 +53,7 @@ public:
     void wake_all();
     usize count();
     Spinlock lock{"waitq"};
+    u64 gen = 0;  // bumped by every wake call (edge detection for epoll)
     nstd::IntrusiveList<Waiter, &Waiter::node> waiters;
 };
 
@@ -119,6 +120,7 @@ struct Thread {
     void* siginfo_pending[64] = {};
 
     // Linux thread bookkeeping
+    u64 set_child_tid = 0;  // written once when the thread first runs
     u64 clear_child_tid = 0;
     u64 robust_list = 0;
     u64 robust_len = 0;
@@ -133,7 +135,9 @@ struct Thread {
     char name[32] = {};
     i64 exit_value = 0;
     TrapFrame* user_frame = nullptr;  // TrapFrame at top of kernel stack
-    void* syscall_restart = nullptr;
+    // restart_syscall(2) continuation set by a call that returned -ERESTART_RESTARTBLOCK.
+    i64 (*restart_fn)(Thread*) = nullptr;
+    u64 restart_data[4] = {};
     void* wait_obj = nullptr;
 };
 
@@ -148,6 +152,7 @@ void schedule();
 void yield();
 void maybe_preempt();         // called on return to user if need_resched
 void wake(Thread* t);         // Blocked -> Runnable
+void wake_interruptible(Thread* t);  // wakes only if blocked in an interruptible wait
 void block_current();         // marks current Blocked (caller must call schedule())
 void make_runnable(Thread* t);
 Thread* create_kernel_thread(const char* name, i64 (*fn)(void*), void* arg, int priority = 1);
@@ -163,6 +168,13 @@ void tick();                  // timeslice accounting from the timer interrupt
 u32 runnable_count();
 u64 context_switches();
 void prepare_thread_fpu(Thread* t);
+// Saves the current thread's live FPU state into dst (fork/clone).
+void copy_current_fpu(Thread* dst);
+// New user thread whose TrapFrame (at the kernel stack top) is filled in:
+// it starts by returning to user mode.
+void setup_user_thread(Thread* t);
+// Thread of a user process that first runs `fn` in kernel mode (init).
+void setup_process_kernel_entry(Thread* t, i64 (*fn)(void*), void* arg);
 void set_current_name(const char* n);
 // Iterate all threads (for /proc). Callback runs with the thread list locked.
 void for_each_thread(void (*fn)(Thread*, void*), void* ctx);
