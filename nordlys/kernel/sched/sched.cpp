@@ -161,8 +161,10 @@ void load_user_segments(Thread* t) {
     if (!fs) arch::wrmsr(arch::MSR_FS_BASE, t->fs_base);
     // The user GS base lives in KERNEL_GS_BASE while in the kernel; swap it in
     // to load the selector, then swap back.
+    bool irq = arch::irq_save();  // runs with interrupts off already; keep it so
     asm volatile("swapgs; mov %0, %%gs; swapgs" : : "r"(gs) : "memory");
     if (!gs) arch::wrmsr(arch::MSR_KERNEL_GS_BASE, t->gs_base);
+    arch::irq_restore(irq);
 }
 
 void account(Thread* prev, Cpu* c, u64 now) {

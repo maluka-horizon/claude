@@ -7,6 +7,9 @@
 #include <kernel/spinlock.h>
 
 extern "C" char isr_stubs_begin[];
+extern "C" char isr_iret_insn[], sys_iret_insn[];  // entry.S: IRETQ to user mode
+extern "C" [[noreturn]] void enter_user_mode(TrapFrame* f);
+extern "C" void* memmove(void*, const void*, size_t);
 
 // Provided by the process/memory subsystems.
 bool handle_page_fault(TrapFrame* f, u64 addr);
@@ -99,6 +102,29 @@ void dump_frame(const TrapFrame* f) {
             arch::read_cr2(), arch::read_cr3());
 }
 
+namespace {
+
+// An IRETQ back to user mode faulted (#GP/#NP/#SS): the frame it was handed is
+// bad, e.g. a non-canonical RIP installed by sigreturn. The general-purpose
+// registers already hold the user's values and f->rsp points at the IRET
+// frame at the top of the kernel stack. Rebuild the user TrapFrame there and
+// treat the fault as raised by the user instruction (SIGSEGV), like Linux's
+// fixup_bad_iret(). Does not return.
+[[noreturn]] void fixup_bad_iret(TrapFrame* f) {
+    auto* u = reinterpret_cast<TrapFrame*>(f->rsp - __builtin_offsetof(TrapFrame, rip));
+    u64 err = f->error;
+    memmove(u, f, __builtin_offsetof(TrapFrame, vector));  // the frames overlap
+    u->vector = 13;
+    u->error = err;
+    // Selectors are always ours; never let a retry fault on them again.
+    if (u->cs != arch::USER_CS32) u->cs = arch::USER_CS64;
+    u->ss = arch::USER_DS;
+    handle_user_exception(u);
+    enter_user_mode(u);  // delivers the signal and leaves through u
+}
+
+}  // namespace
+
 extern "C" void interrupt_dispatch(TrapFrame* f) {
     u64 vec = f->vector;
     if (g_percpu_ready) this_cpu()->irq_count++;
@@ -118,6 +144,9 @@ extern "C" void interrupt_dispatch(TrapFrame* f) {
             handle_user_exception(f);
             goto out;
         }
+        if ((vec == 11 || vec == 12 || vec == 13) &&
+            (f->rip == reinterpret_cast<u64>(isr_iret_insn) || f->rip == reinterpret_cast<u64>(sys_iret_insn)))
+            fixup_bad_iret(f);
         kprintf("\nexception %llu (%s) in kernel mode on cpu %u\n", vec, g_exc_names[vec], cpu_id());
         dump_frame(f);
         panic("unhandled kernel exception %s at %p", g_exc_names[vec], (void*)f->rip);

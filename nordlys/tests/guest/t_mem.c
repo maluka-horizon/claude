@@ -9,6 +9,7 @@
 #include <sys/mman.h>
 #include <sys/syscall.h>
 #include <sys/wait.h>
+#include <ucontext.h>
 #include "t.h"
 
 static sigjmp_buf g_jmp;
@@ -38,6 +39,18 @@ static int recurse(int depth) {
     if (depth == 0) return buf[0];
     return recurse(depth - 1) + buf[0];
 }
+
+#if defined(__x86_64__)
+// Returns from the handler to a non-canonical RIP. The IRETQ back to user
+// mode then faults inside the kernel on real hardware; the kernel must turn
+// that into SIGSEGV for this process instead of crashing.
+static void on_usr1_bad_rip(int s, siginfo_t* si, void* ctx) {
+    (void)s;
+    (void)si;
+    ucontext_t* uc = ctx;
+    uc->uc_mcontext.gregs[REG_RIP] = (greg_t)0x8000000000001000ull;
+}
+#endif
 
 int main(void) {
     struct sigaction sa;
@@ -125,6 +138,21 @@ int main(void) {
     CHECK_EQ(probe((volatile char*)0, 0), SIGSEGV);
     // System calls report EFAULT instead of crashing on bad pointers.
     CHECK(write(1, (void*)0xffff800000000000ull, 10) == -1 && errno == EFAULT);
+    // A bad user frame installed by sigreturn kills only the process.
+    pid_t bad = fork();
+    if (bad == 0) {
+        struct sigaction ba;
+        memset(&ba, 0, sizeof(ba));
+        ba.sa_sigaction = on_usr1_bad_rip;
+        ba.sa_flags = SA_SIGINFO;
+        sigaction(SIGUSR1, &ba, NULL);
+        signal(SIGSEGV, SIG_DFL);
+        raise(SIGUSR1);
+        _exit(0);  // not reached
+    }
+    int bst = 0;
+    CHECK(waitpid(bad, &bst, 0) == bad);
+    CHECK(WIFSIGNALED(bst) && WTERMSIG(bst) == SIGSEGV);
 #else
     // i386: the top page of the 4 GiB address space is never mapped.
     CHECK_EQ(probe((volatile char*)0xfffff000u, 0), SIGSEGV);

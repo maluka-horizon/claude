@@ -100,9 +100,8 @@ STUB vec, 0, 0
 
 isr_common:
     testb $3, 24(%rsp)
-    jz 1f
+    jz isr_paranoid
     swapgs
-1:
     PUSH_REGS
     cld
     movq %rsp, %rdi
@@ -115,10 +114,15 @@ isr_return:
     swapgs
 2:
     addq $16, %rsp
+.global isr_iret_insn
+isr_iret_insn:
     iretq
 
-// NMI / #DF / #MC may arrive at any instruction, including the window right
-// after SYSCALL before SWAPGS. Decide based on the actual GS base.
+// Entries from kernel mode, and NMI / #DF / #MC from anywhere. Kernel code
+// normally runs with the per-CPU GS base, but not always: NMI / #MC may hit
+// the window right after SYSCALL before SWAPGS, an IRETQ to user mode that
+// faults (bad user frame) does so after SWAPGS, and so on. Decide based on
+// the actual GS base (kernel addresses are negative) and restore it on exit.
 isr_paranoid:
     PUSH_REGS
     cld
@@ -194,6 +198,8 @@ syscall_return:
     POP_REGS
     swapgs
     addq $16, %rsp
+.global sys_iret_insn
+sys_iret_insn:
     iretq
 
 // void switch_context(u64* save_rsp, u64 new_rsp)

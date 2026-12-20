@@ -654,8 +654,10 @@ i64 do_execve(TrapFrame* f, String path, ArgList& argv, ArgList& envp) {
         u16 zero = 0;
         asm volatile("mov %0, %%fs" : : "r"(zero));
         arch::wrmsr(arch::MSR_FS_BASE, 0);
+        bool irq = arch::irq_save();  // no interrupt between the SWAPGS pair
         asm volatile("swapgs; mov %0, %%gs; swapgs" : : "r"(zero) : "memory");
         arch::wrmsr(arch::MSR_KERNEL_GS_BASE, 0);
+        arch::irq_restore(irq);
         gdt::load_tls_descriptors(t->tls_desc);
     }
     sched::prepare_thread_fpu(t);
