@@ -6,8 +6,8 @@
 | 2 | Oppstartbar kjerne og grunnleggende maskinvarestøtte | ferdig |
 | 3 | Minnestyring, prosesser og systemkall | ferdig |
 | 4 | Filsystem, terminal og grunnleggende brukerland | nesten ferdig |
-| 5 | ELF-lasting og Linux-kompatibilitet | neste |
-| 6 | PE-lasting og Windows-kompatibilitet | ikke påbegynt |
+| 5 | ELF-lasting og Linux-kompatibilitet | i hovedsak ferdig (se under) |
+| 6 | PE-lasting og Windows-kompatibilitet | neste |
 | 7 | Grafisk skrivebordsmiljø | ikke påbegynt (konsoll-grafikk og fonter finnes) |
 | 8 | Integrasjon og samtidig kjøring av flere ABI-er | ikke påbegynt |
 | 9 | Optimalisering, stabilitetstesting og feilretting | løpende |
@@ -24,10 +24,13 @@
 
 ## 5 — Linux-kompatibilitet
 
-- [ ] `PT_INTERP`: glibc `ld.so` lastes av kjernen; ≥ 3 dynamisk lenkede programmer fra Ubuntu
-- [ ] ≥ 5 uavhengig kompilerte statiske programmer (Ubuntu-pakker, Go-program)
-- [ ] ELF32 (i386) statisk og dynamisk; a.out-laster
-- [ ] manglende systemkall som programmene avdekker
+- [x] `PT_INTERP`: glibc `ld.so` lastes av kjernen; 8 dynamisk lenkede programmer fra Ubuntu (≥ 3 kreves)
+- [x] 5 uavhengig kompilerte statiske programmer fra Ubuntu (≥ 5 kreves)
+- [x] ELF32 (i386) statisk og dynamisk; alle gjestetestene også som i386-programmer
+- [x] a.out-laster (OMAGIC, NMAGIC, ZMAGIC, QMAGIC)
+- [x] manglende systemkall som programmene avdekket (i386-laget, robust_list, futex_time64 m.fl.)
+- [ ] `sendmsg`/`recvmsg` for i386 (venter på sokler), SysV IPC, `uselib`
+- [ ] flere og større programmer (f.eks. Python, coreutils dynamisk) når AF_UNIX og blokkenhet finnes
 
 ## 6 — Windows-kompatibilitet
 

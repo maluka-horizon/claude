@@ -3,6 +3,34 @@
 Logg over hva som er gjort og verifisert, nyeste først. Formålet er at arbeidet
 kan tas opp igjen fra en ny økt: les også [TODO.md](TODO.md).
 
+## 20. desember 2026 (forts.)
+
+**Linux-kompatibilitet (milepæl 5 i hovedsak ferdig) og første grønne vei mot CI.**
+
+- i386-laget (`abi/linux/sys32.cpp`): rundt 150 kall videresendes direkte,
+  resten konverterer 32-bits strukturer via et per-tråd-kjernevindu.
+  Alle seks gjestetestene bygges også som i386-programmer (`t_*32`).
+- Ubuntu 24.04-binærer fastlåst med SHA-256 (`tools/fetch-thirdparty.sh`),
+  med sammenslått `/usr` i rotfilsystemet. `t_linux`: 5 statiske og 8
+  dynamiske x86-64-programmer, i386 statisk og dynamisk, fire ABI-er samtidig.
+- a.out-laster for OMAGIC, NMAGIC, ZMAGIC og QMAGIC (`exec/aout.cpp`) med
+  `tools/mkaout.py` og `t_aout`.
+- Feil funnet og rettet:
+  - et adresserom ble frigitt mens en søskentråd fortsatt hadde det lastet på
+    en annen CPU (Go-programmet `age` avslørte det ved avslutning)
+  - `robust_list` med i386-oppsett (12 byte) ble ikke ryddet ved trådslutt
+  - STAR-MSR-en hadde SYSRET-selektor uten RPL 3; på AMD ga det brukerens SS
+    `0x20` og dobbel feil i kjernen ved første `iretq` — bare synlig med KVM
+    i GitHub Actions, aldri under TCG (se TESTING.md)
+  - en `iretq` som feiler på en ugyldig brukerramme (f.eks. ikke-kanonisk RIP
+    fra `sigreturn`) ga kjernepanikk; nå SIGSEGV for prosessen
+  - blokkerende `open()` av en FIFO kunne vente for alltid hvis motparten
+    rakk å åpne og lukke først (også bare synlig med KVM; nå med
+    åpningstellere som i Linux og en stresstest i `t_file`)
+- `run_tests.py` skriver de siste seriell-linjene ved feil, slik at
+  CI-feil kan diagnostiseres uten artefaktene.
+- **Verifisert (TCG):** 38/38 testresultater, 771/771 gjestesjekker.
+
 ## 20. desember 2026
 
 **Brukerland og automatisk testing (milepæl 3 ferdig, milepæl 4 i hovedsak).**

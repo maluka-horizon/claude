@@ -11,7 +11,7 @@ spesifikasjonen. Deler som ennå bare er planlagt er merket **(plan)**.
                         │              │              │
                         └──── Linux x86-64 systemkall-ABI (SYSCALL) ──── i386: int 0x80
  ───────────────────────────────────────────────────────────────────────────────────────
- kjerne   systemkalllag (sys/, abi/linux)   personligheter   signaler   exec (ELF, a.out*)
+ kjerne   systemkalllag (sys/, abi/linux)   personligheter   signaler   exec (ELF, a.out)
           prosesser/tråder (proc/)   planlegger + tidtakere (sched/)   futex
           VFS (fs/): tmpfs, procfs, sysfs, devfs, rør, initrd   tty/pty   evdev
           minne (mm/): buddy, slab, paging, adresserom med COW og demand paging
@@ -108,8 +108,11 @@ Hver tråd har en **personlighet** som velges ved `execve` ut fra binærformatet
 |---|---|---|
 | ELF64 med notatet `Nordlys` | `Native` | `uname` gir `Nordlys` |
 | annen ELF64 | `Linux64` | `uname` gir `Linux 6.8.0-nordlys` |
-| ELF32 (i386) | `Linux32` | `int 0x80`, 32-bit signalrammer |
+| ELF32 (i386) og a.out | `Linux32` | `int 0x80`, i386-tabellen, 32-bit signalrammer |
 | PE32+/PE32 **(plan)** | `Win64`/`Win32` | startes via brukerromslasteren `winload` |
+
+32-bits programmer kjører alltid som Linux-programmer (`uname` gir `Linux`);
+`Native` gjelder bare ELF64 med Nordlys-notatet.
 
 ## 8. Filsystemer og enheter
 
@@ -141,15 +144,33 @@ Hver tråd har en **personlighet** som velges ved `execve` ut fra binærformatet
   `SIGUSR1/SIGUSR2/SIGTERM` (som BusyBox' `halt/poweroff/reboot` sender), og
   kjører testene i testmodus.
 
-## 10. Planlagt: Linux-kompatibilitet (milepæl 5)
+## 10. Linux-kompatibilitet (milepæl 5)
 
-- Dynamisk lenking: kjernen laster `PT_INTERP` (glibc `ld-linux-x86-64.so.2`)
-  ved siden av programmet og gir den full auxv. glibc-bibliotekene hentes som
-  fastlåste Ubuntu-pakker. vDSO er ikke nødvendig (glibc faller tilbake til
-  systemkall).
-- i386-programmer (ELF32, statiske og dynamiske) og a.out (OMAGIC, NMAGIC,
-  ZMAGIC, QMAGIC) gjennom `Linux32`-personligheten.
-- Testing med uavhengig kompilerte binærer fra Ubuntu-arkivet.
+- **Dynamisk lenking:** kjernen laster `PT_INTERP` (glibc
+  `ld-linux-x86-64.so.2` eller `ld-linux.so.2`) ved siden av programmet og gir
+  den full hjelpevektor (`AT_PHDR`, `AT_ENTRY`, `AT_BASE`, `AT_RANDOM`,
+  `AT_HWCAP`, `AT_SECURE`, `AT_EXECFN`, `AT_MINSIGSTKSZ` …). Bibliotekene er
+  uendrede Ubuntu-pakker; rotfilsystemet har sammenslått `/usr` (`/lib` →
+  `usr/lib`, `/lib64` → `usr/lib64`) som Ubuntu. vDSO er ikke nødvendig: glibc
+  faller tilbake til systemkall.
+- **i386-laget** (`abi/linux/compat32.cpp`, `sys32.cpp`) har én tabell for
+  `int 0x80`. Rundt 150 kall har samme struktur på begge arkitekturer og
+  videresendes direkte til x86-64-behandleren (malen `fwd<NR, SEXT>` gjør
+  fortegnsutvidelse der et argument er `int`). Resten konverterer strukturer
+  (`stat`/`stat64`, `timespec` med 32- og 64-bits tid, `iovec`, `sigaction`,
+  `siginfo`, `rusage`, `statfs64`, `getdents`, `select`-sett, `robust_list`
+  osv.) og kaller x86-64-implementasjonen med en bufferkopi i kjernen. For å
+  slippe en egen kopi av hver behandler godtar `user_range_ok()` et
+  per-tråd-«kjernevindu» (`Thread::kwin_lo/hi`) mens konverteringen pågår;
+  det er trygt fordi i386-pekere alltid ligger under 4 GiB og aldri kan
+  treffe vinduet.
+- **a.out** (`exec/aout.cpp`): OMAGIC, NMAGIC, ZMAGIC og QMAGIC lastes uten
+  relokering til faste adresser (0 eller 0x1000) med Linux' startstakk uten
+  hjelpevektor. Bare kjernens a.out-laster får legge avbildninger under
+  `MMAP_MIN_ADDR` (64 KiB). Delte a.out-biblioteker (`uselib`) og setuid for
+  a.out støttes ikke.
+- **Testing** med uavhengig kompilerte binærer fra Ubuntu-arkivet, fastlåst
+  med SHA-256 (`tools/fetch-thirdparty.sh`), se [TESTING.md](TESTING.md).
 
 ## 11. Planlagt: Windows-kompatibilitet (milepæl 6)
 
@@ -178,7 +199,22 @@ Hver tråd har en **personlighet** som velges ved `execve` ut fra binærformatet
   Programmer: filbehandler, terminal (PTY), innstillinger, oppgavebehandler.
 - Win32-GUI-programmer får vinduer gjennom user32/gdi32 på samme protokoll.
 
-## 13. Avvik fra spesifikasjonen
+## 13. Maskinvareforskjeller som er tatt hensyn til
+
+- **SYSRET på AMD:** STAR[63:48] må ha RPL 3 (`0x1b`). Intel tvinger SS.RPL
+  til 3 ved SYSRET, AMD laster selektoren uendret; med `0x18` ble brukerens SS
+  `0x20`, og neste `iretq` til brukermodus feilet. QEMUs TCG oppfører seg som
+  Intel, så feilen viste seg først med KVM på AMD.
+- **GS-tilstand ved kjerneinngang:** innganger fra brukermodus bytter alltid
+  GS (`swapgs`). Innganger fra kjernemodus, NMI, #DF og #MC avgjør ut fra den
+  faktiske GS-basen (negative adresser er kjernens), fordi kjernen i korte
+  vinduer kjører med brukerens GS (rett før `iretq`/`sysretq`). En `iretq` som
+  feiler på grunn av en ugyldig brukerramme blir gjort om til SIGSEGV for
+  prosessen (som Linux' `fixup_bad_iret`).
+- **XSAVE-størrelse** leses fra CPUID etter at XCR0 er satt; FPU-områdene
+  allokeres dynamisk med den størrelsen.
+
+## 14. Avvik fra spesifikasjonen
 
 | Spesifikasjon | Nordlys | Begrunnelse |
 |---|---|---|

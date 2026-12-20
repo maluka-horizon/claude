@@ -2,9 +2,10 @@
 
 ## Neste steg
 
-1. Milepæl 5: `PT_INTERP`/glibc, tredjepartsbinærer fra Ubuntu (statiske og
-   dynamiske), i386-programmer, a.out-laster.
-2. Milepæl 6: PE-laster og Win32-delmengde.
+1. Bekrefte at hele testsuiten består i GitHub Actions (KVM) etter
+   SYSRET-rettelsen.
+2. Milepæl 6: PE-laster (`winload`) og Win32-delmengde; ≥ 3 Win64-
+   konsollprogrammer og ≥ 1 Win32 GUI-program.
 3. AF_UNIX-sokler og framebuffer-enhet for brukerrom (forutsetning for
    skrivebordet), så milepæl 7.
 
@@ -17,7 +18,12 @@
 - `ITIMER_VIRTUAL`/`ITIMER_PROF` er ikke støttet (bare `ITIMER_REAL`).
 - `ptrace` gir `EPERM`; `rseq` gir `ENOSYS` (glibc tåler det).
 - Utvidede attributter støttes ikke (`EOPNOTSUPP`).
-- a.out-binærer gjenkjennes, men lastes ikke (`ENOEXEC`).
+- a.out: delte biblioteker (`uselib`) støttes ikke, og setuid/setgid-biter
+  på a.out-filer gir ingen ekstra rettigheter.
+- i386: `sendmsg`/`recvmsg` og andre sokkelkall gjennom `socketcall` som
+  trenger strukturkonvertering, gir feil (det finnes ingen sokler ennå);
+  `ipc()` (SysV IPC) gir `ENOSYS`.
+- Filposisjonslåser (`fcntl(F_SETLK)`) og `flock` er ikke-operasjoner.
 - `/dev/fb0` har ingen driver ennå.
 - Kjernen er ikke-preemptiv; lange kjerneoperasjoner kan gi forsinkelser for
   andre tråder på samme CPU.
